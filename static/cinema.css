@@ -1,3 +1,7 @@
+.site-head .plan-nav-link { color: #ffbd98; white-space: nowrap; }
+@media (max-width: 520px) {
+  .site-head nav { flex-wrap: wrap; justify-content: flex-end; }
+}
 .cinema-home {
   --bg: #100c0e;
   --panel: #20161a;

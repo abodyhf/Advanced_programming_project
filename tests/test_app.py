@@ -317,6 +317,45 @@ def test_filtered_shortlist_survives_restart(client, tmp_path):
         assert reopened.post(group + "/reset", headers=headers).status_code == 200
         assert reopened.get(group, headers=headers).json()["filters"] == {}
 
+def test_movie_night_plan_permissions_and_persistence(client, tmp_path):
+    from datetime import datetime, timedelta, timezone
+    from fastapi.testclient import TestClient
+    from watchtogether.api import create_app
+
+    gid, people = make_group(client)
+    host, guest = map(auth, people)
+    path = f"/api/groups/{gid}/plan"
+    starts_at = (datetime.now(timezone.utc) + timedelta(days=2)).replace(second=0, microsecond=0)
+    body = {"starts_at": starts_at.astimezone(timezone(timedelta(hours=3))).isoformat()}
+    assert 'href="/plan"' in client.get("/").text
+    assert client.get("/plan").status_code == 200
+    assert client.get(f"/plan/{gid}").status_code == 200
+    assert client.get(f"/g/{gid}/plan").status_code == 200
+    assert client.get(path).status_code == 401
+    assert client.post(path, headers=guest, json=body).status_code == 403
+    response = client.post(path, headers=host, json=body)
+    assert response.status_code == 201
+    slot = response.json()["slots"][0]
+    assert slot["starts_at"] == starts_at.isoformat()
+    assert client.post(path, headers=host, json={"starts_at": starts_at.isoformat()}).status_code == 409
+
+    slot_path = f"{path}/{slot['id']}"
+    for _ in range(2):
+        state = client.put(slot_path + "/availability", headers=guest, json={"available": True}).json()
+        assert state["slots"][0]["available_count"] == 1
+        assert state["slots"][0]["available"] is True
+        assert state["slots"][0]["available_names"] == ["Friend 1"]
+    assert client.put(slot_path + "/confirm", headers=guest).status_code == 403
+    assert client.put(slot_path + "/confirm", headers=host).status_code == 200
+    assert client.put(slot_path + "/availability", headers=guest, json={"available": False}).status_code == 409
+
+    with TestClient(create_app(tmp_path)) as reopened:
+        saved = reopened.get(path, headers=guest).json()["slots"][0]
+        assert saved["confirmed"] and saved["available"] and saved["available_count"] == 1
+        assert reopened.post(path + "/reopen", headers=host).status_code == 200
+        state = reopened.put(slot_path + "/availability", headers=guest, json={"available": False}).json()
+        assert state["slots"][0]["available_count"] == 0
+
 def test_expired_room_cannot_be_revived_by_a_read(client):
     gid,people=make_group(client)
     with client.app.state.db.transaction() as connection:

@@ -23,6 +23,16 @@ CREATE TABLE IF NOT EXISTS votes (
  member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
  film_id TEXT NOT NULL, PRIMARY KEY(group_id, member_id)
 );
+CREATE TABLE IF NOT EXISTS plan_slots (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+ starts_at TEXT NOT NULL, confirmed INTEGER NOT NULL DEFAULT 0, UNIQUE(group_id, starts_at)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS confirmed_plan_slot ON plan_slots(group_id) WHERE confirmed = 1;
+CREATE TABLE IF NOT EXISTS plan_availability (
+ slot_id INTEGER NOT NULL REFERENCES plan_slots(id) ON DELETE CASCADE,
+ member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+ PRIMARY KEY(slot_id, member_id)
+);
 CREATE INDEX IF NOT EXISTS member_group_idx ON members(group_id);
 CREATE INDEX IF NOT EXISTS group_expiry_idx ON groups(last_used);
 """

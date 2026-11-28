@@ -371,6 +371,8 @@ function updateRoom() {
   const canInvite = editable() && !room.is_demo && room.member_count < room.capacity;
   $('#room-title').textContent = room.title;
   $('#sample-label').hidden = !room.is_demo;
+  $('#plan-link').hidden = !member || room.is_demo;
+  if (member) $('#plan-link').href = '/plan/' + encodeURIComponent(roomId);
   $('#invite-button').hidden = !member || room.is_demo;
   $('#invite-button').textContent = canInvite ? 'Invite friends ↗' : 'Room link ↗';
   $('#guests-button').hidden = !member;

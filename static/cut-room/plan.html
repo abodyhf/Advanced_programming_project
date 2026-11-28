@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15141d">
+  <title>Plan a Movie Night · WatchTogether</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/cut-room/plan.css">
+  <script src="/static/cut-room/plan.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/static/favicon.svg" width="32" height="32" alt="">WatchTogether</a>
+    <nav aria-label="Main navigation">
+      <a href="/#collection">Film collection</a>
+      <a href="/plan" aria-current="page">Plan a movie night</a>
+    </nav>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p id="room-name" hidden></p>
+        <h1 id="page-title">Plan a <em>movie night.</em></h1>
+        <p id="intro">Find a time that works for your friends. Share a plan, compare availability, and put the confirmed night on your calendar.</p>
+      </div>
+    </section>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <section id="entry" class="panel entry" hidden aria-labelledby="entry-title">
+      <h2 id="entry-title">Create a plan</h2>
+      <form id="entry-form">
+        <label id="title-field">Plan name<input name="title" maxlength="60" placeholder="Friday film club" required></label>
+        <label>Your nickname<input name="nickname" maxlength="24" autocomplete="nickname" required></label>
+        <button type="submit" class="primary" id="entry-submit">Create plan</button>
+      </form>
+    </section>
+    <section id="recent" class="panel entry" hidden aria-labelledby="recent-title">
+      <h2 id="recent-title">Your plans</h2>
+      <ul id="recent-list"></ul>
+    </section>
+    <section id="planner" class="workspace" hidden aria-label="Movie night plan">
+      <div class="panel schedule">
+        <h2>Proposed times</h2>
+        <p class="muted">Mark every time you can make. Times are in <strong id="timezone"></strong>.</p>
+        <p id="empty" class="empty">No times proposed yet.</p>
+        <ul id="slots"></ul>
+      </div>
+      <aside class="sidebar">
+        <section class="panel" aria-labelledby="invite-title">
+          <h2 id="invite-title">Invite friends</h2>
+          <label for="invite-link">Plan invitation</label>
+          <input id="invite-link" readonly>
+          <button type="button" id="copy" class="primary">Copy invitation</button>
+        </section>
+        <section id="confirmed" class="panel confirmed" hidden aria-labelledby="confirmed-title">
+          <h2 id="confirmed-title">Time confirmed</h2>
+          <p id="confirmed-time"></p>
+          <button type="button" id="calendar" class="primary">Download calendar event</button>
+          <button type="button" id="reopen" hidden>Reopen availability</button>
+        </section>
+        <form id="propose" class="panel" hidden>
+          <h2>Add a time</h2>
+          <label for="starts-at">Date and time</label>
+          <input type="datetime-local" id="starts-at" required>
+          <button type="submit" class="primary">Add to plan</button>
+        </form>
+      </aside>
+    </section>
+  </main>
+</body>
+</html>

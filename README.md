@@ -34,6 +34,10 @@ The organiser can start a new round, keeping tastes while clearing the shortlist
 
 To test several people on one computer, open the invitation in a different browser or a separate private window. Membership is stored in **sessionStorage for each tab**. A duplicated tab may inherit the same membership; use a fresh window. Closing the tab loses that membership credential. Rejoining requires a new nickname. Nicknames alone cannot be used to impersonate an existing member.
 
+### Plan a movie night
+
+Open **Plan a movie night** from the home page top bar. Create a plan there and share its invitation directly with friends. People can join and mark availability from that link. The organiser proposes dates and times, and every member can mark all the times they can make. Times appear in each device's local timezone. The organiser can confirm a time or reopen availability. The plan stays with the room across server restarts and voting rounds.
+
 ### Friends on the same Wi-Fi
 
 Run:
@@ -89,7 +93,7 @@ Open the HTTPS address printed by cloudflared. The Quick Tunnel costs $0 and sta
 | Privacy | Nickname and tastes; no e-mail or account registration. Profile SHACL shapes reject extra personal fields |
 | Expiry | 30 days of inactivity; cleaned at startup and hourly while the server runs |
 | UI | Responsive HTML/CSS/JavaScript served by the Python application; no Node.js or frontend build needed |
-| Quality checks | 107 automated tests, incl. an independent reference recommender and the same checks on the 10,000-film catalogue; see `docs/TEST_REPORT.md` |
+| Quality checks | 109 automated tests, incl. an independent reference recommender and the same checks on the 10,000-film catalogue; see `docs/TEST_REPORT.md` |
 | Performance | Repeatable benchmark for groups of 2, 4 and 8 on both catalogues; 8 people on 10,000 films rank in 0.09–0.15 s (was 1.6–1.8 s); see `docs/PERFORMANCE_REPORT.md` |
 
 ## Movie data and the 10,000-film goal
