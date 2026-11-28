@@ -2,6 +2,7 @@
 import asyncio
 import gc
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import hashlib
 import json
 import mimetypes
@@ -15,7 +16,7 @@ from typing import Literal
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 from .db import Database
 from .graph import GraphStore, ROOT
 from .recommender import Recommender
@@ -75,6 +76,14 @@ class MovieFilters(BaseModel):
             and (self.max_year is None or film["year"] <= self.max_year)
             and (self.language is None or self.language in film.get("languages", []))
         )
+
+
+class ProposedTime(BaseModel):
+    starts_at: AwareDatetime
+
+
+class Availability(BaseModel):
+    available: bool
 
 
 def digest(token):
@@ -400,6 +409,124 @@ def create_app(data_dir=None, catalog_path=None):
             connection.execute("DELETE FROM groups WHERE id=?", (group_id,))
         db.checkpoint()
         return {"deleted": True}
+
+    def plan_state(connection, group, who):
+        group_id = group["id"]
+        member_count = connection.execute("SELECT COUNT(*) FROM members WHERE group_id=?", (group_id,)).fetchone()[0]
+        slots = connection.execute("""
+            SELECT s.id, s.starts_at, s.confirmed, COUNT(a.member_id) AS available_count,
+                   MAX(CASE WHEN a.member_id=? THEN 1 ELSE 0 END) AS available
+            FROM plan_slots s LEFT JOIN plan_availability a ON a.slot_id=s.id
+            WHERE s.group_id=? GROUP BY s.id ORDER BY s.starts_at
+        """, (who["id"], group_id))
+        available_names = {}
+        for response in connection.execute("""
+            SELECT a.slot_id, m.nickname FROM plan_availability a
+            JOIN plan_slots s ON s.id=a.slot_id JOIN members m ON m.id=a.member_id
+            WHERE s.group_id=? ORDER BY m.rowid
+        """, (group_id,)):
+            available_names.setdefault(response["slot_id"], []).append(response["nickname"])
+        return {
+            "title": group["title"], "is_host": who["id"] == group["owner_id"],
+            "member_count": member_count,
+            "slots": [{**dict(slot), "confirmed": bool(slot["confirmed"]),
+                       "available": bool(slot["available"]),
+                       "available_names": available_names.get(slot["id"], [])} for slot in slots],
+        }
+
+    def require_open_plan(connection, group_id):
+        if connection.execute("SELECT 1 FROM plan_slots WHERE group_id=? AND confirmed=1", (group_id,)).fetchone():
+            raise HTTPException(409, "The host must reopen availability before changing the plan")
+
+    def proposed_slot(connection, group_id, slot_id):
+        slot = connection.execute("SELECT * FROM plan_slots WHERE group_id=? AND id=?", (group_id, slot_id)).fetchone()
+        if slot is None:
+            raise HTTPException(404, "This proposed time no longer exists")
+        return slot
+
+    def require_future(starts_at):
+        if starts_at <= datetime.now(timezone.utc):
+            raise HTTPException(422, "Choose a date and time in the future")
+
+    @app.get("/api/groups/{group_id}/plan")
+    def get_plan(group_id: str, authorization: str | None = Header(default=None)):
+        with db.transaction() as connection:
+            group = room(connection, group_id)
+            who = member(connection, group_id, authorization)
+            return plan_state(connection, group, who)
+
+    @app.post("/api/groups/{group_id}/plan", status_code=201)
+    def propose_time(group_id: str, body: ProposedTime, authorization: str | None = Header(default=None)):
+        with db.transaction() as connection:
+            group = room(connection, group_id)
+            who = member(connection, group_id, authorization)
+            owner(group, who)
+            require_open_plan(connection, group_id)
+            starts_at = body.starts_at.astimezone(timezone.utc).replace(second=0, microsecond=0)
+            require_future(starts_at)
+            count = connection.execute("SELECT COUNT(*) FROM plan_slots WHERE group_id=?", (group_id,)).fetchone()[0]
+            if count >= 12:
+                raise HTTPException(409, "Remove a proposed time before adding another (12 maximum)")
+            result = connection.execute(
+                "INSERT OR IGNORE INTO plan_slots(group_id,starts_at) VALUES(?,?)",
+                (group_id, starts_at.isoformat()),
+            )
+            if not result.rowcount:
+                raise HTTPException(409, "That time has already been proposed")
+            return plan_state(connection, group, who)
+
+    @app.put("/api/groups/{group_id}/plan/{slot_id}/availability")
+    def set_availability(group_id: str, slot_id: int, body: Availability,
+                         authorization: str | None = Header(default=None)):
+        with db.transaction() as connection:
+            group = room(connection, group_id)
+            who = member(connection, group_id, authorization)
+            require_open_plan(connection, group_id)
+            slot = proposed_slot(connection, group_id, slot_id)
+            require_future(datetime.fromisoformat(slot["starts_at"]))
+            if body.available:
+                connection.execute("INSERT OR IGNORE INTO plan_availability VALUES(?,?)", (slot_id, who["id"]))
+            else:
+                connection.execute("DELETE FROM plan_availability WHERE slot_id=? AND member_id=?", (slot_id, who["id"]))
+            return plan_state(connection, group, who)
+
+    @app.put("/api/groups/{group_id}/plan/{slot_id}/confirm")
+    def confirm_time(group_id: str, slot_id: int, authorization: str | None = Header(default=None)):
+        with db.transaction() as connection:
+            group = room(connection, group_id)
+            who = member(connection, group_id, authorization)
+            owner(group, who)
+            require_open_plan(connection, group_id)
+            slot = proposed_slot(connection, group_id, slot_id)
+            require_future(datetime.fromisoformat(slot["starts_at"]))
+            connection.execute("UPDATE plan_slots SET confirmed=1 WHERE id=?", (slot_id,))
+            return plan_state(connection, group, who)
+
+    @app.delete("/api/groups/{group_id}/plan/{slot_id}")
+    def remove_time(group_id: str, slot_id: int, authorization: str | None = Header(default=None)):
+        with db.transaction() as connection:
+            group = room(connection, group_id)
+            who = member(connection, group_id, authorization)
+            owner(group, who)
+            require_open_plan(connection, group_id)
+            proposed_slot(connection, group_id, slot_id)
+            connection.execute("DELETE FROM plan_slots WHERE id=?", (slot_id,))
+            return plan_state(connection, group, who)
+
+    @app.post("/api/groups/{group_id}/plan/reopen")
+    def reopen_plan(group_id: str, authorization: str | None = Header(default=None)):
+        with db.transaction() as connection:
+            group = room(connection, group_id)
+            who = member(connection, group_id, authorization)
+            owner(group, who)
+            connection.execute("UPDATE plan_slots SET confirmed=0 WHERE group_id=? AND confirmed=1", (group_id,))
+            return plan_state(connection, group, who)
+
+    @app.get("/plan", include_in_schema=False)
+    @app.get("/plan/{group_id}", include_in_schema=False)
+    @app.get("/g/{group_id}/plan", include_in_schema=False)
+    def plan_page(group_id: str | None = None):
+        return FileResponse(ROOT / "static/cut-room/plan.html")
 
     app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
