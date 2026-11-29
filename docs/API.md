@@ -20,6 +20,15 @@ Creating or joining a group returns a `token`, `member_id`, and `group_id`. Supp
 | POST | `/groups/{id}/reset` | New round; clears votes/shortlist, retains tastes | Organiser |
 | DELETE | `/groups/{id}` | Delete room and all associated data | Organiser |
 | POST | `/demo` | Create explicitly labeled room with sample participants | Public |
+| GET | `/collection` | Featured films for the home-page collection | Public |
+| GET | `/groups/{id}/plan` | Proposed times, who can make each one, and the confirmed time | Member |
+| POST | `/groups/{id}/plan` | JSON: `starts_at` (date-time with timezone); propose a time, 12 at most | Organiser |
+| PUT | `/groups/{id}/plan/{slot}/availability` | JSON: `available: true/false`; mark whether you can make that time | Member |
+| PUT | `/groups/{id}/plan/{slot}/confirm` | Confirm a future proposed time | Organiser |
+| DELETE | `/groups/{id}/plan/{slot}` | Remove a proposed time | Organiser |
+| POST | `/groups/{id}/plan/reopen` | Undo the confirmation so members can change availability again | Organiser |
+
+The planner page itself is served at `/plan`, `/plan/{id}` and `/g/{id}/plan`. Times are stored in UTC and shown in each device's local timezone.
 
 Creation/join/vote return 201. Invalid input returns 422; missing/invalid credentials 401; organiser-only actions by another member 403; unknown rooms 404; invalid round operations, group limits, or incomplete profiles 409; expired rooms 410. The response's `detail` explains the problem. Requests with declared bodies above 32 KiB are refused.
 

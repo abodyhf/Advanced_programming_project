@@ -25,7 +25,7 @@ Command: `python -m watchtogether.validate_catalog`
 | SHACL (film shape) | passed |
 | Year range | 1903 to 2016 |
 | Distinct genres / directors / actors | 320 / 5,407 / 47,573 |
-| Automated tests | 64 passed (57 before this work) |
+| Automated tests | 64 passed when the import was done (57 before it); the whole project has 111 as of 29 November 2026 |
 
 The first 100 imported movies were checked the same way before scaling up: 100 unique IDs, no missing fields, SHACL passed.
 

@@ -94,6 +94,7 @@ def rank(catalogue, members, limit=5):
                             "match": round(100 * score), "links": links})
         else:
             group = round(100 * (0.6 * min(scores) + 0.4 * sum(scores) / len(scores)), 4)
-            results.append({"id": film_id, "title": film["title"], "score": group, "matches": matches})
-    results.sort(key=lambda movie: (-movie["score"], movie["title"].casefold(), movie["id"]))
+            results.append({"id": film_id, "title": film["title"], "score": group, "matches": matches,
+                            "sitelinks": film.get("sitelinks", 0)})
+    results.sort(key=lambda movie: (-movie["score"], -movie["sitelinks"], movie["title"].casefold(), movie["id"]))
     return results[:limit]

@@ -93,7 +93,7 @@ Open the HTTPS address printed by cloudflared. The Quick Tunnel costs $0 and sta
 | Privacy | Nickname and tastes; no e-mail or account registration. Profile SHACL shapes reject extra personal fields |
 | Expiry | 30 days of inactivity; cleaned at startup and hourly while the server runs |
 | UI | Responsive HTML/CSS/JavaScript served by the Python application; no Node.js or frontend build needed |
-| Quality checks | 109 automated tests, incl. an independent reference recommender and the same checks on the 10,000-film catalogue; see `docs/TEST_REPORT.md` |
+| Quality checks | 111 automated tests, incl. an independent reference recommender and the same checks on the 10,000-film catalogue; see `docs/TEST_REPORT.md` |
 | Performance | Repeatable benchmark for groups of 2, 4 and 8 on both catalogues; 8 people on 10,000 films rank in 0.09–0.15 s (was 1.6–1.8 s); see `docs/PERFORMANCE_REPORT.md` |
 
 ## Movie data and the 10,000-film goal
@@ -140,7 +140,7 @@ Live Wikidata access depends on connectivity and the public endpoint. The includ
 3. Each remaining film must match **at least one like from every member**. Otherwise it is excluded.
 4. A member's match is the fraction of their weighted likes that connect to that film. Person preferences have weight 2; genre and film preferences have weight 1. Each input like counts at most once, even if several graph paths match it.
 5. The group score is `100 × (0.6 × lowest member match + 0.4 × average member match)`.
-6. Return up to five films, highest score first. If none qualify, the host can explicitly start a compromise ballot. It still respects every Avoid. It requires at least one guest to match and ranks by how many guests match, then by taste score. If no film qualifies even then, the group can review its tastes and try again.
+6. Return up to five films, highest score first. Films with equal scores are ordered by how well known they are (the number of Wikipedia language editions with an article about the film, stored as `sitelinks` by `python -m watchtogether.add_popularity`), then by title. If none qualify, the host can explicitly start a compromise ballot. It still respects every Avoid. It requires at least one guest to match and ranks by how many guests match, then by taste score. If no film qualifies even then, the group can review its tastes and try again.
 
 Subgenres come from a small hand-written table (slasher, zombie and vampire are horror; cyberpunk is science fiction, ...) plus the genre names themselves: an imported genre such as `comedy-horror` or `spaghetti-western` is a kind of every catalogue genre spelled inside it. Without this, a horror dislike let 122 of the 10,000 films through (`python -m watchtogether.genre_audit` lists every genre).
 
@@ -158,10 +158,13 @@ watchtogether/graph.py          RDF graph construction, SHACL, SPARQL
 watchtogether/recommender.py    Group scoring and explanations
 watchtogether/import_wikidata.py Resumable external-data importer
 watchtogether/validate_catalog.py Duplicate/missing-field and SHACL checks for a catalogue
+watchtogether/add_images.py      Poster and picture links for imported films (Wikimedia, TMDB)
+watchtogether/add_popularity.py  Wikipedia article counts, used to order tied films
 watchtogether/cleanup.py        Scheduled deletion command
 watchtogether/examples.py       Worked example groups with expected shortlists
 watchtogether/benchmark.py      Repeatable timing for groups of 2, 4 and 8
 watchtogether/genre_audit.py    What a genre dislike removes, before/after the genre tree
+data/wikidata.json             10,000 films imported from Wikidata (used by default)
 data/catalog.json              80-film offline starter catalogue
 data/ontology.ttl               OWL domain vocabulary
 data/shapes.ttl                 Film and closed-profile SHACL constraints

@@ -1,5 +1,9 @@
 # Verification report
 
+## Latest run (29 November 2026)
+
+Environment: Windows 11, Python 3.14.3. Command: `python -m pytest tests -q`. Result: **111 passed in 57 seconds**. Both catalogues pass `python -m watchtogether.validate_catalog` (10,000 Wikidata films and the 80-film starter catalogue). New since 22 November: equal-score films are ordered by Wikipedia article count (`test_equal_scores_put_the_better_known_film_first`, with the reference recommender following the same rule), sitelink counts are added resumably (`test_sitelink_counts_are_added_resumably`), and picture links are validated. The dated sections below are kept as they were.
+
 ## Recommendation checks (22 November 2026)
 
 Environment: Linux 6.1, Python 3.11.2, 6-core shared machine. Command: `python -m pytest tests -q`. Result: **105 passed in 124 seconds** (about 30 s of that is loading the 10,000-film catalogue once for `test_big_catalogue.py`; the remaining warnings are Starlette/RDFLib deprecation notices). `python -m pip check`: no broken requirements; `bash -n start.sh` passed. This section covers the recommendation-quality and speed work; the 13 November notes below are kept as they were.
