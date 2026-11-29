@@ -158,10 +158,13 @@ watchtogether/graph.py          RDF graph construction, SHACL, SPARQL
 watchtogether/recommender.py    Group scoring and explanations
 watchtogether/import_wikidata.py Resumable external-data importer
 watchtogether/validate_catalog.py Duplicate/missing-field and SHACL checks for a catalogue
+watchtogether/add_images.py      Poster and picture links for imported films (Wikimedia, TMDB)
+watchtogether/add_popularity.py  Wikipedia article counts, used to order tied films
 watchtogether/cleanup.py        Scheduled deletion command
 watchtogether/examples.py       Worked example groups with expected shortlists
 watchtogether/benchmark.py      Repeatable timing for groups of 2, 4 and 8
 watchtogether/genre_audit.py    What a genre dislike removes, before/after the genre tree
+data/wikidata.json             10,000 films imported from Wikidata (used by default)
 data/catalog.json              80-film offline starter catalogue
 data/ontology.ttl               OWL domain vocabulary
 data/shapes.ttl                 Film and closed-profile SHACL constraints
