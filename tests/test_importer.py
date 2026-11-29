@@ -138,6 +138,23 @@ def test_images_are_added_resumably_and_reach_search_results(tmp_path,monkeypatc
     assert GraphStore(output).search('Test Film','film')[0]['image'].startswith('https://image.tmdb.org/')
     assert validate_catalog.check_records(catalog['films'])=={}
 
+def test_sitelink_counts_are_added_resumably(tmp_path,monkeypatch):
+    from watchtogether import add_popularity
+    monkeypatch.setattr(add_popularity.time,'sleep',lambda seconds:None)
+    monkeypatch.setattr(importer,'select',lambda client,query:[{'film':{'value':'http://www.wikidata.org/entity/Q1'}}] if 'OFFSET' in query else rows())
+    output=importer.import_catalog(limit=1,batch_size=1,output=tmp_path/'wikidata.json')
+    catalog=json.loads(output.read_text())
+    asked=[]
+    def select(client,query):
+        asked.append(query)
+        return [{'film':{'value':'http://www.wikidata.org/entity/Q1'},'links':{'value':'42'}}]
+    monkeypatch.setattr(add_popularity,'select',select)
+    add_popularity.add_sitelinks(catalog,output,client=None)
+    add_popularity.add_sitelinks(catalog,output,client=None)
+    assert len(asked)==1 and 'wikibase:sitelinks' in asked[0]  # Films already counted are not asked again.
+    assert json.loads(output.read_text())['films'][0]['sitelinks']==42
+    assert validate_catalog.check_records(catalog['films'])=={}
+
 def test_importer_will_not_overwrite_unknown_file(tmp_path):
     output=tmp_path/'something.json'
     output.write_text('{"films": []}')
