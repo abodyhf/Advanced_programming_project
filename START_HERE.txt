@@ -18,7 +18,8 @@ Manual alternative, from inside the extracted folder:
 Use python3 or py instead of python if that is how Python is installed on
 your computer.
 
-The app includes 80 starter movies. It also includes a Wikidata importer
-for a larger catalogue; instructions are in README.md.
+The app includes 10,000 real movies from Wikidata, with posters for almost
+all of them, and an 80-movie starter catalogue for offline use. README.md
+explains how to rebuild or extend the catalogue.
 
 For friends on other devices, follow the same-Wi-Fi instructions in README.md.
