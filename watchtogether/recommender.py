@@ -8,6 +8,12 @@ def weight(taste):
     return 2 if taste.startswith("person:") else 1
 
 
+def fame(film):
+    """Wikipedia editions covering the film (see add_popularity); 0 when unknown, e.g. the starter catalogue."""
+    value = film.get("sitelinks", 0)
+    return value if isinstance(value, int) and value >= 0 else 0
+
+
 class Recommender:
     def __init__(self, graph):
         self.graph = graph
@@ -35,12 +41,14 @@ class Recommender:
             else:
                 coverage = sum(score > 0 for score in scores) if allow_compromise else len(profiles)
                 score = round(100 * (0.6 * min(scores) + 0.4 * sum(scores) / len(scores)), 4)
-                scored.append((-coverage, -score, self.graph.movies[film_id]["title"].casefold(), film_id))
+                film = self.graph.movies[film_id]
+                # Equal scores: the better-known film first (more Wikipedia editions), then title.
+                scored.append((-coverage, -score, -fame(film), film["title"].casefold(), film_id))
         # If profiles changed since the first attempt, prefer a regular ballot when possible.
         if allow_compromise and any(candidate[0] == -len(profiles) for candidate in scored):
             scored = [candidate for candidate in scored if candidate[0] == -len(profiles)]
         recommendations = []
-        for _, negative_score, _, film_id in heapq.nsmallest(limit, scored):
+        for _, negative_score, _, _, film_id in heapq.nsmallest(limit, scored):
             explanations = []
             for member, likes, total, _ in profiles:
                 links = sorted(matched[film_id] & likes)

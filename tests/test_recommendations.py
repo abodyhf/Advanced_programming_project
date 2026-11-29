@@ -37,6 +37,24 @@ def test_example_groups_get_the_expected_shortlist(recommender, example):
             assert [reason["why"] for reason in first if reason["id"].startswith("film:")] == [example["expected_reasons"][movie["title"]]]
 
 
+def test_equal_scores_put_the_better_known_film_first(tmp_path):
+    payload = json.loads(STARTER.read_text(encoding="utf-8"))
+    comedies = [film for film in payload["films"] if "comedy" in film["genres"]][:3]
+    assert len(comedies) == 3
+    comedies[0]["sitelinks"], comedies[1]["sitelinks"], comedies[2]["sitelinks"] = 5, 80, 20
+    payload["films"] = comedies
+    catalogue = tmp_path / "three.json"
+    catalogue.write_text(json.dumps(payload), encoding="utf-8")
+    members = as_rows([{"nickname": "A", "likes": ["genre:comedy"], "dislikes": []},
+                       {"nickname": "B", "likes": ["genre:comedy"], "dislikes": []}])
+    movies = Recommender(GraphStore(catalogue)).rank(members)
+    assert {movie["score"] for movie in movies} == {100.0}  # a tie on taste alone
+    assert [movie["sitelinks"] for movie in movies] == [80, 20, 5]
+    expected = reference.rank(reference.load(catalogue, GraphStore(catalogue).genre_parents),
+                              [dict(m, likes=json.loads(m["likes"]), dislikes=json.loads(m["dislikes"])) for m in members])
+    assert [movie["id"] for movie in movies] == [movie["id"] for movie in expected]
+
+
 def test_conflict_dislike_vetoes_the_best_match(recommender):
     example = next(item for item in EXAMPLES if item["name"] == "conflicting tastes")
     titles = {movie["title"] for movie in recommender.rank(as_rows(example["members"]), limit=100)}
