@@ -166,6 +166,14 @@
 .finder-film .finder-film-meta { color: var(--accent); }
 .finder-film .finder-film-clues { margin-top: 6px; color: var(--accent); }
 .finder-story-source { display: inline-block; margin-top: 4px; text-decoration: underline; }
+.finder-credits {
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+.finder-credits dl { margin: 6px 0; }
+.finder-credits dt { margin-top: 6px; font-weight: 700; }
+.finder-credits dd { margin: 0; color: var(--muted); }
+.finder-credits a { display: inline-block; margin-right: 8px; text-decoration: underline; }
 .finder-film details { margin-top: 8px; font-size: 12px; }
 .finder-film summary { cursor: pointer; }
 .finder-reasons { margin: 4px 0 0; padding-left: 16px; color: var(--muted); }

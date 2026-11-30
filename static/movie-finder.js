@@ -32,6 +32,30 @@
     return item;
   }
 
+  function showSource(card, selector, url, prefix) {
+    const link = card.querySelector(selector);
+    if (url?.startsWith(prefix)) {
+      link.href = url;
+      link.hidden = false;
+    }
+  }
+
+  function displayCredits(card, film) {
+    if (!film.credits?.length) return;
+    const details = card.querySelector(".finder-credits");
+    const list = details.querySelector("dl");
+    for (const { label, names } of film.credits) {
+      const role = document.createElement("dt");
+      const people = document.createElement("dd");
+      role.textContent = label;
+      people.textContent = names.join(", ");
+      list.append(role, people);
+    }
+    showSource(details, ".finder-credit-source", film.credit_source, "https://www.wikidata.org/wiki/");
+    showSource(details, ".finder-supplement-source", film.supplemental_credit_source, "https://www.youtube.com/watch");
+    details.hidden = false;
+  }
+
   function filmCard(film) {
     const card = template.content.cloneNode(true);
     if (film.image) {
@@ -60,6 +84,7 @@
     }
     card.querySelector("details").hidden = !film.reasons.length && source.hidden;
     card.querySelector(".finder-reasons").append(...film.reasons.map(listItem));
+    displayCredits(card, film);
     return card;
   }
 
@@ -96,7 +121,10 @@
     films.append(...data.films.map(filmCard));
     more.hidden = films.children.length >= data.total;
     results.hidden = false;
-    if (!data.total && data.story && !data.suggestions.length) {
+    if (data.unresolved_credit) {
+      status.textContent = "Check the name or role in your search. See the credit it couldn’t identify below.";
+    }
+    else if (!data.total && data.story && !data.suggestions.length) {
       status.textContent = `No match across ${data.indexed_plots.toLocaleString()} indexed plots. Try a distinctive scene, character, or event.`;
     }
     else if (!data.total && !data.filters.length) status.textContent = "Try a plot clue, film title, genre, or credited person.";

@@ -36,10 +36,10 @@ def genre_key(label):
     label = re.sub(r"\s+(film|films|movie|cinema)$", "", label.lower().strip())
     return slug(re.sub(r"['’]", "", label))  # "children's film" -> "childrens", not "children-s"
 
-def select(client, query, attempts=4):
+def select(client, query, attempts=4, *, endpoint=ENDPOINT):
     for attempt in range(attempts):
         try:
-            response = client.get(ENDPOINT, params={"query": PREFIX + query, "format": "json"})
+            response = client.get(endpoint, params={"query": PREFIX + query, "format": "json"})
             if response.status_code in (429, 500, 502, 503, 504):
                 if attempt == attempts - 1:
                     response.raise_for_status()

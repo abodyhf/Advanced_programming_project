@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#141217">
-  <meta name="description" content="Find films by title, by a plot you remember, or by the kind of movie you want.">
+  <meta name="description" content="Find films by title, story clues, actors, directors, producers, and other crew.">
   <title>Movie Finder · WatchTogether</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css">
@@ -26,7 +26,7 @@
     <div class="finder-hero">
       <div class="finder-intro">
         <h1>Movie <em>Finder</em></h1>
-        <p>Remember the story but forgot the title? Describe a scene, a character, or the kind of film you want.</p>
+        <p>Describe the story, name someone who worked on the film, or combine both in one search.</p>
       </div>
       <form id="finder-form">
         <label for="finder-query">Describe your movie</label>
@@ -40,7 +40,8 @@
           <span>Try</span>
           <button type="button" data-query="American movie 2 friends starts dealing guns">Two friends become arms dealers</button>
           <button type="button" data-query="A French comedy under 100 minutes, with no horror">French comedy</button>
-          <button type="button" data-query="A film directed by Wes Anderson">Wes Anderson</button>
+          <button type="button" data-query="Produced by Bradley Cooper, about two friends selling weapons">Bradley Cooper as producer</button>
+          <button type="button" data-query="Music by Hans Zimmer, directed by Christopher Nolan">Hans Zimmer and Christopher Nolan</button>
         </div>
       </form>
     </div>
@@ -79,6 +80,12 @@
             <summary>Why it matches</summary>
             <ul class="finder-reasons"></ul>
             <a class="finder-story-source" target="_blank" rel="noopener" hidden>Plot source on Wikipedia</a>
+          </details>
+          <details class="finder-credits" hidden>
+            <summary>Cast &amp; crew</summary>
+            <dl></dl>
+            <a class="finder-credit-source" target="_blank" rel="noopener" hidden>Wikidata credits</a>
+            <a class="finder-supplement-source" target="_blank" rel="noopener" hidden>Studio credits</a>
           </details>
         </div>
       </article>

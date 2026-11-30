@@ -59,3 +59,42 @@ def test_plot_queries_can_combine_story_clues_with_year_and_exclusion(client):
     assert result["films"][0]["title"] == "War Dogs"
     assert {item["kind"] for item in result["filters"]} == {"min_year", "exclude_genre"}
     assert result["notes"] == []
+
+
+def test_finder_matches_producer_and_plot_with_verified_credits(client):
+    result = find(client, "A movie about two friends selling weapons produced by Bradley Cooper")
+    assert result["films"][0]["title"] == "War Dogs"
+    assert result["filters"][0]["label"] == "Produced by Bradley Cooper"
+    producers = next(credit["names"] for credit in result["films"][0]["credits"]
+                     if credit["label"] == "Produced by")
+    assert {"Bradley Cooper", "Todd Phillips", "Mark Gordon"} <= set(producers)
+    assert result["films"][0]["supplemental_credit_source"]
+    assert not result["unresolved_credit"]
+
+
+def test_finder_matches_multiple_people_and_role_specific_names(client):
+    result = find(client, "Featuring Jonah Hill and Miles Teller, written by Stephen Chin")
+    assert [film["title"] for film in result["films"]] == ["War Dogs"]
+    assert {rule["label"] for rule in result["filters"]} == {
+        "Starring Jonah Hill", "Starring Miles Teller", "Written by Stephen Chin",
+    }
+    result = find(client, "Which films did Hans Zimmer compose?")
+    assert result["filters"][0]["label"] == "Music by Hans Zimmer"
+    assert "Inception" in {film["title"] for film in result["films"]}
+
+
+def test_finder_recovers_small_misspellings_and_keeps_unknown_credits_out_of_plot(client):
+    result = find(client, "Produced by Bradly Cooper, about two friends selling weapons")
+    assert result["films"][0]["title"] == "War Dogs"
+    assert "Bradley Cooper" in result["notes"][0]
+    result = find(client, "Produced by Nonexistent Testerson, about two friends selling weapons")
+    assert result["unresolved_credit"]
+    assert not result["films"]
+    assert "Nonexistent Testerson".casefold() in " ".join(result["notes"]).casefold()
+
+
+def test_credit_search_can_keep_an_exact_film_title(client):
+    result = find(client, "War Dogs starring Jonah Hill")
+    assert [film["title"] for film in result["films"]] == ["War Dogs"]
+    assert result["filters"][0]["label"] == "Starring Jonah Hill"
+    assert result["films"][0]["story_clues"] == ["Film title"]

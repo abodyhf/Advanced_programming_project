@@ -6,14 +6,18 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from .film_credits import (
+    CREDIT_CLAUSE, CREDIT_PATTERN, CREDIT_ROLES, PLOT_CREDIT_PATTERN, ROLE_FOR_PHRASE, CreditIndex,
+)
 from .graph import ROOT, label_genre
 from .movie_story import StorySearch, title_key
 from .recommender import fame
 
 
 class FinderFilter(BaseModel):
-    kind: Literal["genre", "exclude_genre", "language", "origin", "actor", "director",
-                  "min_year", "max_year", "max_runtime"]
+    kind: Literal["genre", "exclude_genre", "language", "origin", "person", "actor", "director",
+                  "producer", "executive_producer", "writer", "composer", "cinematographer",
+                  "editor", "production_company", "min_year", "max_year", "max_runtime"]
     value: str = Field(min_length=1, max_length=150)
 
 
@@ -38,6 +42,14 @@ NUMERIC = {"min_year", "max_year", "max_runtime"}
 EXTRAS = re.compile(r"\b(?:find|show|give|recommend|suggest|looking|for|me|some|a|an|the|"
                     r"movie|movies|film|films|i|want|would|like|please|and|but|in|from)\b")
 STORY_MARKER = re.compile(r"\b(?:about|where|in which)\b|\b(?:plot|story)\s*:")
+CREDIT_QUESTIONS = {
+    "act in": "starring", "appear in": "starring", "direct": "directed by",
+    "produce": "produced by", "executive produce": "executive produced by",
+    "write": "written by", "compose": "composed by", "shoot": "shot by", "edit": "edited by",
+}
+PERSON_QUESTION = re.compile(r"^(?:what|which)\s+(?:films|movies)\s+did\s+(.+?)\s+("
+                             + "|".join(CREDIT_QUESTIONS) + r")\s*[?.!]*$")
+TITLE_INTRO = re.compile(r"^(?:(?:find|show)(?: me)?|what is)\s+")
 ORIGIN_TERMS = {"american": "American", "united states": "American", "usa": "American",
                 "british": "British", "canadian": "Canadian", "australian": "Australian",
                 "hong kong": "Hong Kong", "south korean": "South Korean", "bollywood": "Bollywood"}
@@ -83,36 +95,10 @@ class MovieFinder:
                              "romcom": "romantic-comedy", "rom-com": "romantic-comedy"}.items():
             if genre in self.genres:
                 self.genre_terms[alias] = genre
-        self.people = defaultdict(list)
-        self.person_info = {}
-        for person_id, entry in graph.entities.items():
-            if entry["kind"] == "person":
-                self.people[entry["label"].casefold()].append(person_id)
-                self.person_info[person_id] = entry
+        self.credits = CreditIndex(graph, self.films)
         self.movie_genres = {film_id: {genre for tag in film["genres"] for genre in graph.ancestors(tag)}
                              for film_id, film in self.films.items()}
-        self.ids = {film: {role: set(graph.people(film, field))
-                           for role, field in (("actor", "cast"), ("director", "directors"))}
-                    for film in graph.movies}
-        for film_id in self.films.keys() - self.ids.keys():
-            film = self.films[film_id]
-            self.ids[film_id] = {role: {self._credit_id(role, name) for name in film[field]}
-                                 for role, field in (("actor", "cast"), ("director", "directors"))}
         self.order = sorted(self.films, key=self._ranking)
-
-    def _credit_id(self, role, name):
-        key = name.casefold()
-        choices = self._people_with_role(key, role)
-        if len(choices) == 1:
-            return choices[0]
-        person_id = f"finder:{role}:{key}"
-        if not choices:
-            self.people[key].append(person_id)
-            self.person_info[person_id] = {"label": name, "roles": [role]}
-        return person_id
-
-    def _people_with_role(self, name, role):
-        return [person for person in self.people.get(name, ()) if role in self.person_info[person]["roles"]]
 
     def _ranking(self, film_id):
         film = self.films[film_id]
@@ -120,11 +106,15 @@ class MovieFinder:
 
     def parse(self, query):
         remaining = " ".join(query.casefold().replace("’", "'").split())
-        title = re.sub(r"^(?:(?:find|show)(?: me)?|what is)\s+", "", remaining)
+        question = PERSON_QUESTION.fullmatch(remaining)
+        if question:
+            remaining = f"{CREDIT_QUESTIONS[question[2]]} {question[1]}"
+        title = TITLE_INTRO.sub("", remaining)
         if title_key(title) in self.stories.title_ids:
-            return [], [], title
+            return [], [], title, False
         found = []
         notes = []
+        unresolved_credit = False
 
         def add(kind, value):
             found.append(FinderFilter(kind=kind, value=str(value)))
@@ -153,28 +143,42 @@ class MovieFinder:
         if marker:
             premise = remaining[marker.end():]
             remaining = remaining[:marker.start()]
-            # Comma-separated filters can follow free-form story text.
-            tail = re.search(r",\s*(?=(?:no|not|without|excluding|avoid|starring|directed by)\b)", premise)
+            # Explicit credit clauses can follow a story even without punctuation.
+            tail = re.search(rf",\s*(?=(?:no|not|without|excluding|avoid|{CREDIT_PATTERN})\b)"
+                             rf"|\s+(?:and\s+)?(?=(?:{PLOT_CREDIT_PATTERN})\b)", premise)
             if tail:
                 remaining += " " + premise[tail.end():]
                 premise = premise[:tail.start()]
 
         # Resolve a credited person before matching genre words that may appear in a name.
-        boundary = r"(?=\s+(?:and\s+)?(?:directed by|starring|with|without|excluding|no|in)\b|[,;!?]|$)"
-
         def credit(match):
-            role = "director" if match[1] == "directed by" else "actor"
-            name = match[2].strip(" .")
-            ids = self._people_with_role(name, role)
-            if len(ids) == 1:
-                return add(role, ids[0])
-            if match[1] == "with":
+            nonlocal unresolved_credit
+            phrase, raw_names = match.groups()
+            role = ROLE_FOR_PHRASE[phrase]
+            name = re.sub(r"\s+(?:and|in)$", "", raw_names.strip(" ."))
+            person, _ = self.credits.resolve(role, name)
+            if person:
+                return add(role, person)
+            parts = re.split(r"\s+(?:and|&)\s+", name)
+            resolved = [(part, *self.credits.resolve(role, part, allow_typo=phrase != "with")) for part in parts]
+            if phrase == "with" and not all(person for _, person, _ in resolved):
                 return match[0]
-            notes.append(f'Could not identify a unique {role} for “{name}”.')
+            for part, person, corrected in resolved:
+                if not person:
+                    unresolved_credit = True
+                    notes.append(f'No unique {role.replace("_", " ")} credit found for “{part}”. Check the name or role.')
+                else:
+                    add(role, person)
+                    if corrected:
+                        notes.append(f'Interpreted “{part}” as {self.credits.names[person]}.')
             return " "
 
-        remaining = re.sub(r"\bwith\s+(?=no\b)", "", remaining)
-        remaining = re.sub(r"\b(directed by|starring|with)\s+(.+?)" + boundary, credit, remaining)
+        next_clause = rf"\bwith\s+(?=(?:no|not|without|excluding|{CREDIT_PATTERN})\b)"
+        remaining = re.sub(next_clause, "", remaining)
+        remaining = CREDIT_CLAUSE.sub(credit, remaining)
+        title = TITLE_INTRO.sub("", remaining.strip(" ,.;!?-"))
+        if not premise and title_key(title) in self.stories.title_ids:
+            return self._normalize(found), notes, title, unresolved_credit
         genre_pattern = vocabulary_pattern(self.genre_terms)
         if genre_pattern:
             genre = rf"(?<![\w-])({genre_pattern})(?![\w-])"
@@ -203,8 +207,13 @@ class MovieFinder:
             remaining = re.sub(language, lambda m: add("language", self.languages[m[1]]), remaining)
 
         leftover = " ".join(EXTRAS.sub(" ", remaining).split()).strip(" ,.;!?-")
+        if leftover:
+            person, _ = self.credits.resolve("person", re.sub(r"^by\s+", "", leftover))
+            if person:
+                add("person", person)
+                leftover = ""
         story = " ".join(part for part in (leftover, premise.strip(" ,.;!?-")) if part)
-        return self._normalize(found), notes, story
+        return self._normalize(found), notes, story, unresolved_credit
 
     @staticmethod
     def _normalize(filters):
@@ -233,10 +242,7 @@ class MovieFinder:
             if value not in ORIGIN_TERMS.values():
                 raise KeyError(value)
             return f"Origin: {value}"
-        person = self.person_info[value]
-        if kind not in person.get("roles", []):
-            raise KeyError(value)
-        return ("Starring " if kind == "actor" else "Directed by ") + person["label"]
+        return self.credits.label(kind, value)
 
     def _matches(self, film_id, item):
         film = self.films[film_id]
@@ -249,8 +255,8 @@ class MovieFinder:
             return value in film.get("languages", [])
         if kind == "origin":
             return value == self.stories.origin(film_id)
-        if kind in {"actor", "director"}:
-            return value in self.ids[film_id][kind]
+        if kind in CREDIT_ROLES or kind == "person":
+            return self.credits.matches(film_id, kind, value)
         if kind == "min_year":
             return film["year"] >= int(value)
         if kind == "max_year":
@@ -259,19 +265,20 @@ class MovieFinder:
 
     def search(self, request, page_size=12):
         if request.query is not None:
-            filters, notes, story = self.parse(request.query)
+            filters, notes, story, unresolved_credit = self.parse(request.query)
         else:
             if any(item.kind in NUMERIC and not re.fullmatch(r"[0-9]{1,4}", item.value)
                    for item in request.filters):
                 raise ValueError("Year and runtime filters must be numbers")
             filters, notes, story = self._normalize(request.filters), [], request.story.strip()
+            unresolved_credit = False
         if len(filters) > 24:
             raise ValueError("Use at most 24 filters")
         labels = [self.label(item) for item in filters]
         matched = []
         near = defaultdict(list)
         story_matches = self.stories.rank(story) if story else {}
-        if story or filters or request.filters is not None:
+        if not unresolved_credit and (story or filters or request.filters is not None):
             candidates = sorted(story_matches, key=lambda film: (-story_matches[film][0], self._ranking(film))) \
                 if story else self.order
             for film_id in candidates:
@@ -292,9 +299,12 @@ class MovieFinder:
                 "reasons": labels,
                 "story_clues": story_matches[film_id][1] if story else [],
                 "story_source": self.stories.source(film_id) if story else None,
+                "credits": self.credits.display(film_id),
+                "credit_source": self.credits.sources.get(film_id),
+                "supplemental_credit_source": self.credits.supplement_sources.get(film_id),
             })
         return {"films": films, "total": len(matched), "notes": notes, "suggestions": suggestions,
-                "story": story, "indexed_plots": len(self.stories.records),
+                "story": story, "indexed_plots": len(self.stories.records), "unresolved_credit": unresolved_credit,
                 "filters": [{**item.model_dump(), "label": label} for item, label in zip(filters, labels)]}
 
     def _suggest(self, filters, labels, near):
