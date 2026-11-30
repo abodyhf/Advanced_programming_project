@@ -1,0 +1,77 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120e15">
+  <meta name="description" content="Explore how films are linked through their actors and directors.">
+  <title>Movie Connections · WatchTogether</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/connections.css">
+  <script src="/static/connections.js" defer></script>
+  <script src="/static/connections-background.js" defer></script>
+</head>
+<body class="connections-page">
+  <canvas class="connections-background" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-head">
+    <a class="wordmark" href="/"><img src="/static/favicon.svg" width="38" height="38" alt="">WatchTogether</a>
+    <nav aria-label="Main navigation">
+      <a href="/plan">Plan a movie night</a>
+      <a href="/#collection">Film collection</a>
+      <a href="/connections" aria-current="page">Movie connections</a>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="connections-hero" aria-labelledby="page-title">
+      <h1 id="page-title">Movie <em>connections</em></h1>
+      <p>Pick any two films. Follow the actors and directors who link them.</p>
+    </section>
+    <form id="connection-form" class="connection-builder">
+      <div class="film-pickers">
+        <div class="film-picker">
+          <label for="start-film">First film</label>
+          <div class="search-field">
+            <svg class="icon" aria-hidden="true"><use href="/static/connections-icons.svg#search"></use></svg>
+            <input id="start-film" type="search" maxlength="80" autocomplete="off" placeholder="Search film titles" aria-describedby="start-status">
+          </div>
+          <div id="start-status" class="search-status" role="status"></div>
+          <ul class="film-matches" aria-label="First film matches"></ul>
+        </div>
+        <div class="pair-icon" aria-hidden="true"><svg class="icon"><use href="/static/connections-icons.svg#link"></use></svg></div>
+        <div class="film-picker">
+          <label for="end-film">Second film</label>
+          <div class="search-field">
+            <svg class="icon" aria-hidden="true"><use href="/static/connections-icons.svg#search"></use></svg>
+            <input id="end-film" type="search" maxlength="80" autocomplete="off" placeholder="Search film titles" aria-describedby="end-status">
+          </div>
+          <div id="end-status" class="search-status" role="status"></div>
+          <ul class="film-matches" aria-label="Second film matches"></ul>
+        </div>
+      </div>
+      <div class="builder-actions">
+        <button class="button find-connection" type="submit" disabled>
+          Find connection <svg class="icon" aria-hidden="true"><use href="/static/connections-icons.svg#arrow"></use></svg>
+        </button>
+        <button id="connection-example" type="button">
+          <svg class="icon" aria-hidden="true"><use href="/static/connections-icons.svg#film"></use></svg>
+          Try two Wes Anderson films
+        </button>
+      </div>
+    </form>
+    <section class="connection-result" aria-labelledby="result-title">
+      <div class="result-header">
+        <span class="result-icon" aria-hidden="true"><svg class="icon"><use href="/static/connections-icons.svg#path"></use></svg></span>
+        <div>
+          <h2 id="result-title">Connection path</h2>
+          <p id="connection-status" role="status"></p>
+        </div>
+      </div>
+      <div id="connection-scroll" role="region" aria-label="Films and people in the connection" tabindex="0" hidden>
+        <ol id="connection-path"></ol>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

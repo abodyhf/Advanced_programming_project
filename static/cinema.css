@@ -1,7 +1,5 @@
 .site-head .plan-nav-link { color: #ffbd98; white-space: nowrap; }
-@media (max-width: 520px) {
-  .site-head nav { flex-wrap: wrap; justify-content: flex-end; }
-}
+.site-head nav a:hover { color: var(--accent); }
 .cinema-home {
   --bg: #100c0e;
   --panel: #20161a;
@@ -18,6 +16,15 @@
   inset: 0 0 auto;
   min-height: var(--mast-height);
   border-bottom: 1px solid #fff3e821;
+}
+
+@media (max-width: 680px) {
+  .cinema-home .site-head {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .site-head nav { flex-wrap: wrap; gap: 8px 16px; }
 }
 
 .cinema-home .wordmark img { filter: sepia(1) saturate(1.4) hue-rotate(335deg) brightness(1.1); }
@@ -213,7 +220,7 @@
 }
 
 @media (max-width: 600px) {
-  .cinema-home { --mast-height: 65px; }
+  .cinema-home { --mast-height: 112px; }
   .cinema-hero { min-height: clamp(570px, 83svh, 730px); padding-top: calc(var(--mast-height) + 32px); padding-bottom: 15px; }
   .cinema-scene img { object-position: center 53%; }
   .cinema-hero::before {

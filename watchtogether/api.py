@@ -17,6 +17,7 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
+from .connections import MovieConnections
 from .db import Database
 from .graph import GraphStore, ROOT
 from .recommender import Recommender
@@ -97,6 +98,7 @@ def create_app(data_dir=None, catalog_path=None):
     default_catalog = imported_catalog if imported_catalog.exists() else ROOT / "data/catalog.json"
     graph = GraphStore(catalog_path or os.environ.get("WATCHTOGETHER_CATALOG") or default_catalog)
     recommender = Recommender(graph)
+    connections = MovieConnections(graph)
     # A catalogue switch can change film/person identifiers. Never reuse a stale
     # validated profile against a different set of entities.
     with db.transaction() as connection:
@@ -253,6 +255,13 @@ def create_app(data_dir=None, catalog_path=None):
         found = graph.search(q, kind, offset + limit + 1)
         return {"items": found[offset:offset + limit], "has_more": len(found) > offset + limit,
                 "film_count": len(graph.movies), "source": graph.source}
+
+    @app.get("/api/connections")
+    def movie_connections(start: str = Query(min_length=1, max_length=150),
+                          end: str = Query(min_length=1, max_length=150)):
+        if start not in graph.movies or end not in graph.movies:
+            raise HTTPException(404, "Choose two films from the catalogue")
+        return {"path": connections.shortest_path(start, end)}
 
     @app.post("/api/groups", status_code=201)
     def new_group(body: NewGroup):
@@ -527,6 +536,10 @@ def create_app(data_dir=None, catalog_path=None):
     @app.get("/g/{group_id}/plan", include_in_schema=False)
     def plan_page(group_id: str | None = None):
         return FileResponse(ROOT / "static/cut-room/plan.html")
+
+    @app.get("/connections", include_in_schema=False)
+    def connections_page():
+        return FileResponse(ROOT / "static/connections.html")
 
     app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
