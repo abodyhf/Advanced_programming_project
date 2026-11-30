@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141217">
+  <meta name="description" content="Find films by title, by a plot you remember, or by the kind of movie you want.">
+  <title>Movie Finder · WatchTogether</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/movie-finder.css">
+  <script src="/static/movie-finder.js" defer></script>
+</head>
+<body class="finder-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-head">
+    <a class="wordmark" href="/"><img src="/static/favicon.svg" width="38" height="38" alt="">WatchTogether</a>
+    <nav aria-label="Main navigation">
+      <a href="/#collection">Film collection</a>
+      <a href="/plan">Plan a movie night</a>
+      <a href="/connections">Movie connections</a>
+      <a href="/movie-finder" aria-current="page">Movie Finder</a>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="finder-hero">
+      <div class="finder-intro">
+        <h1>Movie <em>Finder</em></h1>
+        <p>Remember the story but forgot the title? Describe a scene, a character, or the kind of film you want.</p>
+      </div>
+      <form id="finder-form">
+        <label for="finder-query">Describe your movie</label>
+        <div class="finder-composer">
+          <textarea id="finder-query" name="query" rows="3" maxlength="500" placeholder="An American movie where two friends start selling guns" required></textarea>
+          <button class="button finder-submit" type="submit">
+            Find movies <svg class="finder-icon" aria-hidden="true"><use href="/static/connections-icons.svg#arrow"></use></svg>
+          </button>
+        </div>
+        <div class="finder-examples" aria-label="Example searches">
+          <span>Try</span>
+          <button type="button" data-query="American movie 2 friends starts dealing guns">Two friends become arms dealers</button>
+          <button type="button" data-query="A French comedy under 100 minutes, with no horror">French comedy</button>
+          <button type="button" data-query="A film directed by Wes Anderson">Wes Anderson</button>
+        </div>
+      </form>
+    </div>
+    <p id="finder-status" class="finder-status" role="status"></p>
+    <section id="finder-results" class="finder-results" aria-labelledby="finder-heading" hidden>
+      <aside class="finder-refine" aria-labelledby="filter-heading">
+        <h2 id="filter-heading">Your search</h2>
+        <div id="finder-story" hidden></div>
+        <div id="finder-filters"></div>
+        <ul id="finder-notes"></ul>
+      </aside>
+      <div class="finder-matches">
+        <h2 id="finder-heading" tabindex="-1">Matching films</h2>
+        <div id="finder-adjustments" hidden>
+          <h3>Try one change</h3>
+          <div id="finder-suggestions"></div>
+        </div>
+        <ul id="finder-films" class="finder-films"></ul>
+        <button id="finder-more" class="button secondary" type="button" hidden>Load more films</button>
+      </div>
+    </section>
+  </main>
+  <template id="finder-film-template">
+    <li>
+      <article class="finder-film">
+        <div class="finder-art">
+          <svg class="finder-icon" aria-hidden="true"><use href="/static/connections-icons.svg#film"></use></svg>
+        </div>
+        <div class="finder-film-copy">
+          <p class="finder-film-meta"></p>
+          <h3></h3>
+          <p class="finder-film-director"></p>
+          <p class="finder-film-genres"></p>
+          <p class="finder-film-clues" hidden></p>
+          <details>
+            <summary>Why it matches</summary>
+            <ul class="finder-reasons"></ul>
+            <a class="finder-story-source" target="_blank" rel="noopener" hidden>Plot source on Wikipedia</a>
+          </details>
+        </div>
+      </article>
+    </li>
+  </template>
+</body>
+</html>

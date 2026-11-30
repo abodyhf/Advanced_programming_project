@@ -1,0 +1,180 @@
+.finder-page {
+  --bg: #141217;
+  --panel: #201c24;
+  --line: #413642;
+  --ink: #fff3e9;
+  --muted: #cbbdca;
+  --accent: #ffc49e;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 88% 0%, #39242e, transparent 50%), var(--bg);
+}
+.finder-page [hidden] { display: none !important; }
+.finder-page .site-head { flex-wrap: wrap; padding-block: 12px; }
+.finder-page .site-head nav { flex-wrap: wrap; gap: 7px 19px; }
+.finder-page .site-head nav a:hover, .finder-page [aria-current="page"] { color: var(--accent); }
+.finder-page [aria-current="page"] { padding: 6px 11px; border-radius: 30px; background: #ffc49e19; }
+.finder-page main { max-width: 1180px; padding-block: 14px 72px; }
+.finder-hero {
+  display: grid;
+  align-content: end;
+  gap: 24px;
+  min-height: 450px;
+  padding: clamp(24px, 5vw, 62px);
+  border: 1px solid var(--line);
+  border-radius: 25px;
+  background:
+    linear-gradient(90deg, #1a141dfd 5%, #201824ec 38%, #21172159 100%),
+    linear-gradient(0deg, #231822 0%, transparent 65%),
+    url('/static/images/cinema-wide.webp') 68% 55% / cover;
+}
+.finder-intro h1 {
+  margin: 0;
+  font-size: clamp(52px, 10vw, 110px);
+  letter-spacing: -.07em;
+  line-height: .9;
+}
+.finder-intro h1 em {
+  color: var(--accent);
+  font: italic 400 1.13em/.9 'Instrument Serif', Georgia, serif;
+  letter-spacing: -.035em;
+}
+.finder-intro p { max-width: 49ch; margin: 18px 0 0; color: var(--muted); font-size: 16px; }
+#finder-form { max-width: 720px; }
+#finder-form label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+.finder-composer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #6b5362;
+  border-radius: 14px;
+  background: #17131ae8;
+  box-shadow: 0 14px 38px #0c090d55;
+}
+.finder-composer:focus-within { border-color: var(--accent); }
+.finder-composer textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 0;
+  resize: vertical;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+.finder-composer textarea::placeholder { color: var(--muted); }
+.finder-composer textarea:focus-visible { outline: none; }
+.finder-submit { background: var(--accent); white-space: nowrap; }
+.finder-submit:hover:not(:disabled) { background: #ffdbc3; }
+.finder-icon {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.finder-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 13px; }
+.finder-examples span { color: var(--muted); font-size: 13px; }
+.finder-examples button, #finder-filters button, #finder-suggestions button {
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid #604c60;
+  border-radius: 30px;
+  background: #241c27;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.finder-examples button:hover, #finder-filters button:hover, #finder-suggestions button:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.finder-status { margin: 20px 0 10px; color: var(--muted); }
+.finder-status:empty { margin: 0; }
+.finder-results {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 20px;
+}
+.finder-refine, .finder-matches {
+  padding: clamp(15px, 2.4vw, 23px);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--panel);
+}
+.finder-results h2 { margin: 0 0 12px; font-size: 19px; letter-spacing: -.025em; }
+#finder-filters, #finder-suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+#finder-story {
+  margin-bottom: 13px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+#finder-story p { margin: 0 0 4px; color: var(--ink); overflow-wrap: anywhere; }
+#finder-story button {
+  border: 0;
+  padding: 3px 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 12px;
+}
+#finder-notes { padding-left: 18px; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+#finder-notes:empty { display: none; }
+#finder-adjustments h3 { margin: 5px 0 9px; font-size: 14px; }
+.finder-films {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.finder-films:empty { display: none; }
+.finder-film {
+  display: grid;
+  grid-template-columns: 65px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  height: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.finder-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2/3;
+  overflow: hidden;
+  border-radius: 6px;
+  background: linear-gradient(140deg, #654259, #2c2231);
+  color: var(--accent);
+}
+.finder-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.finder-film-copy { overflow-wrap: anywhere; }
+.finder-film h3 { margin: 4px 0; font-size: 17px; line-height: 1.18; }
+.finder-film p { margin: 0; font-size: 12px; color: var(--muted); }
+.finder-film .finder-film-meta { color: var(--accent); }
+.finder-film .finder-film-clues { margin-top: 6px; color: var(--accent); }
+.finder-story-source { display: inline-block; margin-top: 4px; text-decoration: underline; }
+.finder-film details { margin-top: 8px; font-size: 12px; }
+.finder-film summary { cursor: pointer; }
+.finder-reasons { margin: 4px 0 0; padding-left: 16px; color: var(--muted); }
+#finder-more { margin-top: 16px; }
+@media (max-width: 680px) {
+  .finder-hero { min-height: 380px; border-radius: 18px; }
+  .finder-results { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 460px) {
+  .finder-composer { grid-template-columns: minmax(0, 1fr); }
+  .finder-submit { width: 100%; }
+}

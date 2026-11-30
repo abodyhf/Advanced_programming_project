@@ -20,6 +20,7 @@ from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_val
 from .connections import MovieConnections
 from .db import Database
 from .graph import GraphStore, ROOT
+from .movie_finder import FinderRequest, MovieFinder
 from .recommender import Recommender
 
 # Windows takes file types from the registry, where .js is often "text/plain". Combined with
@@ -99,6 +100,7 @@ def create_app(data_dir=None, catalog_path=None):
     graph = GraphStore(catalog_path or os.environ.get("WATCHTOGETHER_CATALOG") or default_catalog)
     recommender = Recommender(graph)
     connections = MovieConnections(graph)
+    movie_finder = MovieFinder(graph)
     # A catalogue switch can change film/person identifiers. Never reuse a stale
     # validated profile against a different set of entities.
     with db.transaction() as connection:
@@ -262,6 +264,14 @@ def create_app(data_dir=None, catalog_path=None):
         if start not in graph.movies or end not in graph.movies:
             raise HTTPException(404, "Choose two films from the catalogue")
         return {"path": connections.shortest_path(start, end)}
+
+    @app.post("/api/movie-finder")
+    def find_movies(body: FinderRequest):
+        try:
+            return movie_finder.search(body)
+        except (KeyError, ValueError) as error:
+            detail = "A filter isn't available in the active catalogue" if isinstance(error, KeyError) else str(error)
+            raise HTTPException(422, detail) from error
 
     @app.post("/api/groups", status_code=201)
     def new_group(body: NewGroup):
@@ -540,6 +550,10 @@ def create_app(data_dir=None, catalog_path=None):
     @app.get("/connections", include_in_schema=False)
     def connections_page():
         return FileResponse(ROOT / "static/connections.html")
+
+    @app.get("/movie-finder", include_in_schema=False)
+    def movie_finder_page():
+        return FileResponse(ROOT / "static/movie-finder.html")
 
     app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
