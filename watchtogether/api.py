@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 from .connections import MovieConnections
 from .db import Database
-from .graph import GraphStore, ROOT
+from .graph import GraphStore, ROOT, TMDB_CATALOGUE_NAME, bundled_catalogue
 from .movie_finder import FinderRequest, MovieFinder
 from .recommender import Recommender
 
@@ -95,8 +95,8 @@ def create_app(data_dir=None, catalog_path=None):
     data_dir = Path(data_dir or os.environ.get("WATCHTOGETHER_DATA_DIR", ROOT / "instance"))
     db = Database(data_dir / "watchtogether.sqlite3")
     db.cleanup()
-    imported_catalog = ROOT / "data/wikidata.json"
-    default_catalog = imported_catalog if imported_catalog.exists() else ROOT / "data/catalog.json"
+    expanded_catalog = data_dir / TMDB_CATALOGUE_NAME
+    default_catalog = expanded_catalog if expanded_catalog.is_file() else bundled_catalogue()
     graph = GraphStore(catalog_path or os.environ.get("WATCHTOGETHER_CATALOG") or default_catalog)
     recommender = Recommender(graph)
     connections = MovieConnections(graph)

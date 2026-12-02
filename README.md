@@ -105,6 +105,29 @@ The repository ships two catalogues:
 
 The sections below explain how to rebuild or extend the Wikidata catalogue.
 
+### Add movies released from 2010 onward with TMDB
+
+For this noncommercial project, get a TMDB **API Read Access Token** from
+[TMDB API settings](https://www.themoviedb.org/settings/api). Run this from the project
+directory in the same virtual environment used to start WatchTogether:
+
+```powershell
+.\.venv\Scripts\python.exe -m watchtogether.import_tmdb --prompt-token
+```
+
+The prompt hides the token. For unattended imports the command reads `TMDB_TOKEN`
+from the environment. The default import adds up to 250 released films, ordered
+by popularity, in the first 50 discovery pages. Use `--limit` or `--max-pages`
+to adjust the batch. It skips known TMDB or IMDb IDs, and checks the title
+and release year when an existing record lacks a TMDB ID.
+
+The combined catalogue is written to `instance/tmdb-catalogue.json` (or the
+configured `WATCHTOGETHER_DATA_DIR`). This keeps the shipped catalogue and its film
+IDs intact. Repeating the command extends the combined catalogue. Restart
+WatchTogether and check `/api/health` for the new film count. If the server
+sets `WATCHTOGETHER_CATALOG` explicitly, point it to the combined file.
+The generated catalogue stays in runtime storage rather than Git.
+
 A separate importer fetches real Wikidata records in small SPARQL batches. Wikimedia refuses scripts that do not say who runs them (HTTP 403), so first set a contact e-mail address or URL. It is sent to Wikidata in the User-Agent header and is not stored in the project:
 
 ```bash

@@ -10,6 +10,7 @@ from pyshacl import validate
 from rdflib import Graph, Literal, Namespace, RDF, RDFS, OWL, URIRef
 
 ROOT = Path(__file__).resolve().parents[1]
+TMDB_CATALOGUE_NAME = "tmdb-catalogue.json"
 WT = Namespace("https://watchtogether.example/vocab/")
 ENTITY = "https://watchtogether.example/entity/"
 SCHEMA = Namespace("https://schema.org/")
@@ -39,6 +40,11 @@ WORD_ALIASES = {"romantic": "romance", "porn": "pornographic"}
 NEVER_PARENT = {"fiction"}  # "science-fiction" films are not the vague "fiction" tag
 NOT_PARENTS = {("live-action-animated", "action"), ("pseudo-documentary", "documentary")}
 KNOWN_GENRES = set(PARENTS) | {parent for parents in PARENTS.values() for parent in parents}
+
+
+def bundled_catalogue():
+    imported = ROOT / "data/wikidata.json"
+    return imported if imported.is_file() else ROOT / "data/catalog.json"
 
 
 def genre_parents(genres):
