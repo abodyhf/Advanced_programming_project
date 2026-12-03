@@ -22,7 +22,10 @@
   </header>
 
   <main id="main" class="wrap">
-    <a class="room-plan-link" id="plan-link" href="/" hidden>Plan a movie night</a>
+    <div class="room-links">
+      <a class="room-plan-link" id="plan-link" href="/" hidden>Plan a movie night</a>
+      <button type="button" class="text-button" id="rounds-button" data-dialog="rounds-dialog" hidden>Past rounds</button>
+    </div>
     <ol class="chapters" id="chapters" aria-label="Movie night progress" hidden>
       <li aria-current="step"><b>01</b> Taste deck</li>
       <li><b>02</b> Group ballot</li>
@@ -154,6 +157,15 @@
       <p id="guest-summary"></p>
       <ul class="guest-list" id="guest-list"></ul>
       <button type="button" class="text-button delete-room" id="delete-room" data-action="delete" hidden>Delete room</button>
+    </div>
+  </dialog>
+  <dialog id="rounds-dialog" aria-labelledby="rounds-title">
+    <div class="dialog-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close past rounds">×</button>
+      <h2 id="rounds-title">Past rounds</h2>
+      <p id="rounds-status" role="status"></p>
+      <button type="button" class="text-button" data-action="retry-rounds" id="rounds-retry" hidden>Try again</button>
+      <div class="round-history" id="rounds-list"></div>
     </div>
   </dialog>
   <dialog id="invite-dialog" aria-labelledby="invite-title">

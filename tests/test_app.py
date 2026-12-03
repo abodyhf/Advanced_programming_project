@@ -287,6 +287,77 @@ def test_state_survives_new_app_instance(client,tmp_path):
         state=reopened.get(f'/api/groups/{gid}',headers=auth(people[0])).json()
         assert state['me']['nickname']=='Deniz' and state['me']['ready']
 
+
+def test_round_history_keeps_only_completed_ballots_and_is_private(client, tmp_path):
+    from datetime import datetime
+    from fastapi.testclient import TestClient
+    from watchtogether.api import create_app
+
+    gid, people = make_group(client)
+    group = f'/api/groups/{gid}'
+    host, guest = map(auth, people)
+    _, outsiders = make_group(client)
+    assert client.get(group + '/rounds').status_code == 401
+    assert client.get(group + '/rounds', headers=auth(outsiders[0])).status_code == 401
+    assert client.get(group + '/rounds', headers=guest).json() == {'rounds': []}
+    assert 'rounds' not in client.get(group).json()
+
+    movies = start(client, gid, people)
+    assert client.post(group + '/votes', headers=host, json={'film_id': movies[0]['id']}).status_code == 201
+    assert client.get(group + '/rounds', headers=guest).json() == {'rounds': []}
+    assert client.post(group + '/reset', headers=host).status_code == 200
+    assert client.get(group + '/rounds', headers=guest).json() == {'rounds': []}
+
+    movies = start(client, gid, people)
+    # A tied vote closes automatically and the first ranked movie wins.
+    for headers, film in zip((host, guest), reversed(movies[:2])):
+        assert client.post(group + '/votes', headers=headers, json={'film_id': film['id']}).status_code == 201
+    first, = client.get(group + '/rounds', headers=guest).json()['rounds']
+    assert first['round_number'] == 1 and first['winner'] == movies[0]['id']
+    assert datetime.fromisoformat(first['closed_at']).utcoffset().total_seconds() == 0
+    assert first['shortlist'] == [
+        {'id': film['id'], 'title': film['title'], 'year': film['year'], 'votes': int(index < 2)}
+        for index, film in enumerate(movies)
+    ]
+    assert client.post(group + '/close', headers=host).status_code == 409
+    assert client.post(group + '/reset', headers=host).status_code == 200
+
+    movies = start(client, gid, people)
+    assert client.post(group + '/votes', headers=guest, json={'film_id': movies[1]['id']}).status_code == 201
+    assert client.post(group + '/close', headers=host).status_code == 200
+    assert client.post(group + '/close', headers=host).status_code == 409
+    assert client.post(group + '/reset', headers=host).status_code == 200
+
+    with TestClient(create_app(tmp_path)) as reopened:
+        second, saved_first = reopened.get(group + '/rounds', headers=guest).json()['rounds']
+        assert saved_first == first
+        assert second['round_number'] == 2 and second['winner'] == movies[1]['id']
+        assert [film['votes'] for film in second['shortlist']] == [0, 1] + [0] * (len(movies) - 2)
+        assert reopened.delete(group, headers=host).status_code == 200
+        with reopened.app.state.db.transaction() as connection:
+            assert connection.execute("SELECT COUNT(*) FROM completed_rounds WHERE group_id=?", (gid,)).fetchone()[0] == 0
+
+
+def test_upgrade_recovers_a_finished_ballot_without_inventing_a_date(client, tmp_path):
+    from fastapi.testclient import TestClient
+    from watchtogether.api import create_app
+
+    gid, people = make_group(client)
+    group = f'/api/groups/{gid}'
+    host = auth(people[0])
+    winner = start(client, gid, people)[0]
+    assert client.post(group + '/votes', headers=host, json={'film_id': winner['id']}).status_code == 201
+    assert client.post(group + '/close', headers=host).status_code == 200
+    with client.app.state.db.transaction() as connection:
+        connection.execute("DROP TABLE completed_rounds")
+
+    for _ in range(2):
+        with TestClient(create_app(tmp_path)) as reopened:
+            legacy, = reopened.get(group + '/rounds', headers=host).json()['rounds']
+            assert legacy['round_number'] == 1 and legacy['closed_at'] is None
+            assert legacy['winner'] == winner['id'] and legacy['shortlist'][0]['votes'] == 1
+
+
 def test_filtered_shortlist_survives_restart(client, tmp_path):
     from fastapi.testclient import TestClient
     from watchtogether.api import create_app

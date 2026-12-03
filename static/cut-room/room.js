@@ -25,6 +25,7 @@ let token = null;
 let busy = false;
 let reading = false;
 let readVersion = 0;
+let roundsRequest = 0;
 let noticeTimer;
 let catalogKind = 'film';
 let catalogPage = [];
@@ -372,6 +373,8 @@ function updateRoom() {
   $('#room-title').textContent = room.title;
   $('#sample-label').hidden = !room.is_demo;
   $('#plan-link').hidden = !member || room.is_demo;
+  $('#rounds-button').hidden = !member;
+  if (!member) $('#rounds-dialog').close();
   if (member) $('#plan-link').href = '/plan/' + encodeURIComponent(roomId);
   $('#invite-button').hidden = !member || room.is_demo;
   $('#invite-button').textContent = canInvite ? 'Invite friends ↗' : 'Room link ↗';
@@ -392,6 +395,7 @@ function updateRoom() {
 
   const next = room.phase === 'collecting' ? 0 : room.phase === 'voting' ? 1 : 2;
   const changed = chapter !== next;
+  if (changed && next === 2 && $('#rounds-dialog').open) loadRounds({refresh: true});
   if (changed) matchConflict = null;
   if (changed && $('#catalog-dialog').open) drawCatalogue();
   if (changed && $('#picks-dialog').open) drawPicks();
@@ -549,6 +553,46 @@ function drawWinner(animate) {
     play(feature.querySelector('img'), [{transform: 'scale(1.12)'}, {transform: 'scale(1)'}],
       {duration: 1550, easing: 'cubic-bezier(.16,.7,.22,1)'});
     announcement.textContent = `Tonight’s pick is ${winner.title}.`;
+  }
+}
+
+async function loadRounds({refresh = false} = {}) {
+  const request = ++roundsRequest;
+  const status = $('#rounds-status');
+  const list = $('#rounds-list');
+  const retry = $('#rounds-retry');
+  if (!refresh) {
+    status.hidden = false;
+    status.textContent = 'Loading past rounds…';
+    list.replaceChildren();
+  }
+  retry.hidden = true;
+  try {
+    const {rounds} = await api('/groups/' + roomId + '/rounds');
+    if (request !== roundsRequest || !$('#rounds-dialog').open) return;
+    const expanded = new Set([...list.querySelectorAll('details[open]')].map(item => item.dataset.round));
+    status.textContent = rounds.length ? '' : 'Completed ballots will appear here when voting closes.';
+    status.hidden = !!rounds.length;
+    list.innerHTML = rounds.map(round => {
+      const winner = round.shortlist.find(film => film.id === round.winner);
+      const number = String(round.round_number);
+      const date = round.closed_at
+        ? new Date(round.closed_at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})
+        : 'Closing date unavailable';
+      return `<details data-round="${esc(number)}"${expanded.has(number) ? ' open' : ''}>
+        <summary><strong>${esc(winner.title)} (${esc(winner.year)})</strong>
+          <small>Round ${esc(number)} · ${esc(date)}</small></summary>
+        <ol aria-label="Shortlist in ranked order">${round.shortlist.map(film => `<li>
+          ${esc(film.title)} (${esc(film.year)}) · ${film.votes} ${film.votes === 1 ? 'vote' : 'votes'}
+          ${film.id === round.winner ? ' · <strong>Winner</strong>' : ''}
+        </li>`).join('')}</ol>
+      </details>`;
+    }).join('');
+  } catch (error) {
+    if (request !== roundsRequest || !$('#rounds-dialog').open) return;
+    status.textContent = error.message;
+    status.hidden = false;
+    retry.hidden = false;
   }
 }
 
@@ -713,6 +757,7 @@ document.addEventListener('click', async event => {
     if (dialogId === 'guests-dialog') drawGuests();
     if (dialogId === 'invite-dialog') drawInvite();
     document.getElementById(dialogId).showModal();
+    if (dialogId === 'rounds-dialog') loadRounds();
     if (dialogId === 'catalog-dialog') {
       $('#catalog-search').focus();
       searchCatalogue();
@@ -720,6 +765,7 @@ document.addEventListener('click', async event => {
     return;
   }
   if (button.hasAttribute('data-close')) { dialog.close(); return; }
+  if (action === 'retry-rounds') { loadRounds(); return; }
   if (kind) {
     clearTimeout(searchTimer);
     catalogKind = kind;

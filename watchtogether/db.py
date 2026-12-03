@@ -23,6 +23,11 @@ CREATE TABLE IF NOT EXISTS votes (
  member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
  film_id TEXT NOT NULL, PRIMARY KEY(group_id, member_id)
 );
+CREATE TABLE IF NOT EXISTS completed_rounds (
+ group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+ round_number INTEGER NOT NULL, closed_at TEXT, winner TEXT NOT NULL,
+ shortlist TEXT NOT NULL, PRIMARY KEY(group_id, round_number)
+);
 CREATE TABLE IF NOT EXISTS plan_slots (
  id INTEGER PRIMARY KEY AUTOINCREMENT, group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
  starts_at TEXT NOT NULL, confirmed INTEGER NOT NULL DEFAULT 0, UNIQUE(group_id, starts_at)

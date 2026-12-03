@@ -17,7 +17,8 @@ Creating or joining a group returns a `token`, `member_id`, and `group_id`. Supp
 | POST | `/groups/{id}/recommendations` | Freeze profiles and make shortlist | Organiser |
 | POST | `/groups/{id}/votes` | JSON: `film_id`; cast one ballot | Member; voting only |
 | POST | `/groups/{id}/close` | Close early if at least one vote exists | Organiser |
-| POST | `/groups/{id}/reset` | New round; clears votes/shortlist, retains tastes | Organiser |
+| POST | `/groups/{id}/reset` | Clear the current ballot and keep tastes and past results | Organiser |
+| GET | `/groups/{id}/rounds` | Completed ballots, newest first | Member |
 | DELETE | `/groups/{id}` | Delete room and all associated data | Organiser |
 | POST | `/demo` | Create explicitly labeled room with sample participants | Public |
 | GET | `/collection` | Featured films for the home-page collection | Public |
@@ -37,6 +38,8 @@ Preference IDs must come from `/catalog`. The backend resolves identifiers again
 Group state is `collecting`, `voting`, or `finished`. Members and tastes freeze during voting. All mutations use a SQLite write transaction, including capacity checks, duplicate vote detection, and automatic close, so simultaneous requests cannot overfill a group or record two votes from one membership.
 
 GET group state returns public membership **counts** without credentials, never the profiles or member list. Authenticated state returns the participant list, the caller's preferences, and group-visible movie explanations. A member cannot read another member's full RDF profile via the export route.
+
+Round history returns a `rounds` array. Each entry has a room-local `round_number`, a UTC `closed_at` timestamp, a `winner` film ID, and a ranked `shortlist` with each film's `id`, `title`, `year`, and aggregate `votes`. A finished ballot recovered from an older database has a null `closed_at`. Deleting or expiring a room also removes its history.
 
 The standard request requires a like from every member. If it finds none, it returns 409 with `X-Recommendation-Conflict: no_full_match` and leaves the room collecting tastes. The organiser can retry with `?allow_compromise=true` to match fewer guests while keeping all avoids. That retry prefers full matches if available, otherwise ranks by guest coverage then score. If it still finds no films, it returns `no_compromise`. In a tied ballot, the earliest film in the saved shortlist wins.
 

@@ -91,6 +91,26 @@ class Availability(BaseModel):
 def digest(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
+
+def vote_tally(connection, group_id):
+    return dict(connection.execute(
+        "SELECT film_id, COUNT(*) FROM votes WHERE group_id=? GROUP BY film_id", (group_id,)
+    ).fetchall())
+
+
+def archive_round(connection, group_id, winner, shortlist, tally, closed_at):
+    films = [
+        {"id": film["id"], "title": film["title"], "year": film["year"], "votes": tally.get(film["id"], 0)}
+        for film in shortlist
+    ]
+    connection.execute(
+        """INSERT INTO completed_rounds (group_id, round_number, closed_at, winner, shortlist)
+           SELECT ?, COALESCE(MAX(round_number), 0) + 1, ?, ?, ?
+           FROM completed_rounds WHERE group_id=?""",
+        (group_id, closed_at, winner, json.dumps(films), group_id),
+    )
+
+
 def create_app(data_dir=None, catalog_path=None):
     data_dir = Path(data_dir or os.environ.get("WATCHTOGETHER_DATA_DIR", ROOT / "instance"))
     db = Database(data_dir / "watchtogether.sqlite3")
@@ -104,6 +124,15 @@ def create_app(data_dir=None, catalog_path=None):
     # A catalogue switch can change film/person identifiers. Never reuse a stale
     # validated profile against a different set of entities.
     with db.transaction() as connection:
+        # Older databases can still hold a finished ballot, but have no record of its closing time.
+        for group in connection.execute(
+            """SELECT id, winner, recommendations FROM groups
+               WHERE phase='finished' AND winner IS NOT NULL AND NOT EXISTS (
+                   SELECT 1 FROM completed_rounds WHERE group_id=groups.id
+               )"""
+        ).fetchall():
+            archive_round(connection, group["id"], group["winner"], json.loads(group["recommendations"]),
+                          vote_tally(connection, group["id"]), closed_at=None)
         for person in connection.execute("SELECT id,likes,dislikes FROM members").fetchall():
             old_likes, old_dislikes = json.loads(person["likes"]), json.loads(person["dislikes"])
             known_likes = [item for item in old_likes if item in graph.entities]
@@ -208,13 +237,14 @@ def create_app(data_dir=None, catalog_path=None):
 
     def finalise(connection, group_id):
         group = room(connection, group_id)
-        tally = dict(connection.execute("SELECT film_id,COUNT(*) FROM votes WHERE group_id=? GROUP BY film_id", (group_id,)).fetchall())
+        tally = vote_tally(connection, group_id)
         if not tally:
             raise HTTPException(409, "At least one person must vote before closing the vote")
         # The shortlist already holds the ranking used to break ties. max keeps the first tie.
         shortlist = json.loads(group["recommendations"])
         winner = max(shortlist, key=lambda item: tally.get(item["id"], 0))
         connection.execute("UPDATE groups SET phase='finished',winner=? WHERE id=?", (winner["id"], group_id))
+        archive_round(connection, group_id, winner["id"], shortlist, tally, datetime.now(timezone.utc).isoformat())
 
     @app.get("/api/health")
     def health():
@@ -325,6 +355,22 @@ def create_app(data_dir=None, catalog_path=None):
                            "recommendations": json.loads(group["recommendations"]), "filters": json.loads(group["filters"]), "winner": group["winner"], "tally": tally,
                            "my_vote": next((vote["film_id"] for vote in votes if vote["member_id"] == who["id"]), None), "vote_count": len(votes)})
             return result
+
+    @app.get("/api/groups/{group_id}/rounds")
+    def round_history(group_id: str, authorization: str | None = Header(default=None)):
+        with db.transaction() as connection:
+            room(connection, group_id)
+            member(connection, group_id, authorization)
+            archived = connection.execute(
+                """SELECT round_number, closed_at, winner, shortlist FROM completed_rounds
+                   WHERE group_id=? ORDER BY round_number DESC""",
+                (group_id,),
+            )
+            return {"rounds": [
+                {"round_number": row["round_number"], "closed_at": row["closed_at"],
+                 "winner": row["winner"], "shortlist": json.loads(row["shortlist"])}
+                for row in archived
+            ]}
 
     @app.put("/api/groups/{group_id}/profile")
     def profile(group_id: str, body: Profile, authorization: str | None = Header(default=None)):

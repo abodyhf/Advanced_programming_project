@@ -30,7 +30,9 @@ On macOS/Linux, use `python3` if `python` is not available. On Windows, `py` can
 5. Each member votes once. Voting closes automatically when everyone has voted, or the organiser can close it after at least one vote.
 6. The film with the most votes wins. A tie goes to the film higher on the shortlist.
 
-The organiser can start a new round, keeping tastes while clearing the shortlist and votes, or delete the whole group. New members and taste edits are locked during voting so the shortlist stays consistent.
+The organiser can start a new round, keeping tastes while clearing the current shortlist and votes, or delete the whole group. New members and taste edits are locked during voting so the shortlist stays consistent.
+
+Open **Past rounds** in the room to see each completed ballot's winner, ranked shortlist, and vote totals. Results stay with the room across new rounds and server restarts. An unfinished ballot cleared by the organiser never appears in the history.
 
 To test several people on one computer, open the invitation in a different browser or a separate private window. Membership is stored in **sessionStorage for each tab**. A duplicated tab may inherit the same membership; use a fresh window. Closing the tab loses that membership credential. Rejoining requires a new nickname. Nicknames alone cannot be used to impersonate an existing member.
 
