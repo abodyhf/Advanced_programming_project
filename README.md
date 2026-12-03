@@ -40,6 +40,12 @@ To test several people on one computer, open the invitation in a different brows
 
 Open **Plan a movie night** from the home page top bar. Create a plan there and share its invitation directly with friends. People can join and mark availability from that link. The organiser proposes dates and times, and every member can mark all the times they can make. Times appear in each device's local timezone. The organiser can confirm a time or reopen availability. The plan stays with the room across server restarts and voting rounds.
 
+### Get a quick movie pick
+
+Open **Help Me Pick** from the top bar. Choose a mood, runtime limit, era, and how familiar you want the picks to be. The quiz puts stronger mood matches first and uses Wikidata's count of Wikimedia links as a measure of how well-known each film is. With the bundled Wikidata catalogue, an offline supplement provides additional verified runtimes and recent films for the quiz. A runtime limit requires a known runtime at or below that limit.
+
+The quiz shows up to three films at a time and explains why each one fits. **Fresh picks** brings up the next set from the same search. If few films qualify, the quiz suggests individual changes that would open up more matches. Use **Save film** to keep a title in this browser's saved list.
+
 ### Friends on the same Wi-Fi
 
 Run:

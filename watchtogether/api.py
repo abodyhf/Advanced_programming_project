@@ -21,6 +21,7 @@ from .connections import MovieConnections
 from .db import Database
 from .graph import GraphStore, ROOT, TMDB_CATALOGUE_NAME, bundled_catalogue
 from .movie_finder import FinderRequest, MovieFinder
+from .movie_quiz import MovieQuiz, QuizRequest
 from .recommender import Recommender
 
 # Windows takes file types from the registry, where .js is often "text/plain". Combined with
@@ -121,6 +122,7 @@ def create_app(data_dir=None, catalog_path=None):
     recommender = Recommender(graph)
     connections = MovieConnections(graph)
     movie_finder = MovieFinder(graph)
+    movie_quiz = MovieQuiz(movie_finder, graph)
     # A catalogue switch can change film/person identifiers. Never reuse a stale
     # validated profile against a different set of entities.
     with db.transaction() as connection:
@@ -302,6 +304,10 @@ def create_app(data_dir=None, catalog_path=None):
         except (KeyError, ValueError) as error:
             detail = "A filter isn't available in the active catalogue" if isinstance(error, KeyError) else str(error)
             raise HTTPException(422, detail) from error
+
+    @app.post("/api/movie-quiz")
+    def quiz_picks(body: QuizRequest):
+        return movie_quiz.recommend(body)
 
     @app.post("/api/groups", status_code=201)
     def new_group(body: NewGroup):
@@ -600,6 +606,10 @@ def create_app(data_dir=None, catalog_path=None):
     @app.get("/movie-finder", include_in_schema=False)
     def movie_finder_page():
         return FileResponse(ROOT / "static/movie-finder.html")
+
+    @app.get("/help-me-pick", include_in_schema=False)
+    def movie_quiz_page():
+        return FileResponse(ROOT / "static/movie-quiz.html")
 
     app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 

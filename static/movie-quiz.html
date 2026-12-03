@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141013">
+  <meta name="description" content="Answer four quick questions and get a movie shortlist for tonight.">
+  <title>Help Me Pick · WatchTogether</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/movie-quiz.css">
+  <script src="/static/movie-quiz.js" defer></script>
+</head>
+<body class="quiz-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-head">
+    <a class="wordmark" href="/" aria-label="WatchTogether home"><img src="/static/favicon.svg" width="38" height="38" alt="">WatchTogether</a>
+    <nav aria-label="Main navigation">
+      <a href="/movie-finder">Movie Finder</a>
+      <a href="/help-me-pick" aria-current="page">Help Me Pick</a>
+      <a href="/plan">Plan a movie night</a>
+      <a href="/connections">Movie connections</a>
+      <a href="/#collection">Film collection</a>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="quiz-hero" aria-labelledby="page-title">
+      <h1 id="page-title">Help me <em>pick.</em></h1>
+      <p>Four quick answers. A shortlist for the kind of movie night you want.</p>
+    </section>
+
+    <div class="quiz-workspace">
+      <div class="quiz-stage">
+        <form id="quiz-form" class="quiz-panel">
+          <div class="quiz-progress">
+            <label for="quiz-progress" id="quiz-step-label">Question 1 of 4</label>
+            <progress id="quiz-progress" value="1" max="4"></progress>
+          </div>
+          <fieldset id="quiz-question">
+            <legend id="question-title" tabindex="-1">What are you in the mood for?</legend>
+            <p id="question-hint" class="quiz-hint"></p>
+            <div id="quiz-options" class="quiz-options"></div>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="quiz-text-button" id="quiz-back" type="button" hidden><span aria-hidden="true">←</span> Back</button>
+            <button class="button quiz-next" type="submit" disabled><span id="quiz-next-label">Continue</span><span aria-hidden="true">→</span></button>
+          </div>
+          <noscript><p>Turn on JavaScript to answer the quiz.</p></noscript>
+        </form>
+        <p class="quiz-status" id="quiz-status" role="status"></p>
+        <section id="quiz-results" class="quiz-panel" aria-labelledby="results-title" hidden>
+          <div class="quiz-results-head">
+            <div>
+              <h2 id="results-title" tabindex="-1">Tonight’s shortlist</h2>
+              <p id="results-count" class="quiz-hint"></p>
+            </div>
+            <div class="quiz-result-navigation">
+              <button class="button secondary" id="quiz-previous" type="button" hidden><span aria-hidden="true">←</span> Previous picks</button>
+              <button class="button secondary" id="quiz-reroll" type="button" hidden><span aria-hidden="true">↻</span> Fresh picks</button>
+            </div>
+          </div>
+          <p id="quiz-coverage" class="quiz-coverage" hidden>Wikimedia coverage counts are unavailable for these matches. Mood fit still guides the shortlist.</p>
+          <ul class="quiz-films" id="quiz-films"></ul>
+          <div id="quiz-adjustments" hidden>
+            <h3>Try one change</h3>
+            <div id="quiz-suggestions" class="quiz-suggestions"></div>
+          </div>
+          <div class="quiz-actions">
+            <button class="quiz-text-button" id="quiz-edit" type="button"><span aria-hidden="true">←</span> Edit answers</button>
+            <button class="quiz-text-button" id="quiz-reset" type="button">Start over</button>
+          </div>
+        </section>
+      </div>
+
+      <aside class="quiz-panel quiz-summary" aria-labelledby="summary-title">
+        <h2 id="summary-title">Your answers</h2>
+        <ol id="quiz-answers"></ol>
+        <button class="button secondary quiz-saved-button" id="quiz-open-saved" type="button">
+          Saved films <span id="quiz-saved-count">0</span>
+        </button>
+      </aside>
+    </div>
+  </main>
+
+  <dialog class="club-dialog quiz-saved-dialog" id="quiz-saved" aria-labelledby="saved-title">
+    <div class="dialog-inner">
+      <form method="dialog"><button class="dialog-x" aria-label="Close saved films">×</button></form>
+      <h2 id="saved-title" tabindex="-1">Saved films</h2>
+      <p id="saved-note">Available in this browser whenever you come back.</p>
+      <p id="saved-empty">Save a film from your shortlist to find it here later.</p>
+      <ul id="saved-films"></ul>
+    </div>
+  </dialog>
+
+  <template id="quiz-film">
+    <li class="quiz-film">
+      <div class="quiz-film-art">
+        <svg aria-hidden="true"><use href="/static/connections-icons.svg#film"></use></svg>
+      </div>
+      <div class="quiz-film-copy">
+        <p class="quiz-film-meta"></p>
+        <h3></h3>
+        <p class="quiz-film-genres"></p>
+        <p class="quiz-film-directors"></p>
+        <details>
+          <summary>Why it fits</summary>
+          <ul class="quiz-film-reasons"></ul>
+        </details>
+      </div>
+      <button class="quiz-save-film" type="button" aria-pressed="false"></button>
+    </li>
+  </template>
+</body>
+</html>
