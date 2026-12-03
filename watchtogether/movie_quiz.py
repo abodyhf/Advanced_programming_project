@@ -8,12 +8,15 @@ from pydantic import BaseModel, Field
 
 from .graph import ROOT, label_genre
 from .movie_story import folded, title_key
+from .quiz_ratings import MIN_RATING_VOTES, load_ratings
 from .recommender import fame
 
 
 Mood = Literal["light", "adventure", "thoughtful", "suspense", "romantic", "any"]
 Era = Literal["classic", "1990s", "2000s", "2010s", "2020s", "any"]
 Discovery = Literal["popular", "hidden", "any"]
+ExcludedGenre = Literal["action", "animation", "comedy", "crime", "documentary", "drama",
+                        "fantasy", "horror", "musical", "romance", "science-fiction", "thriller"]
 PICK_COUNT = 3
 
 # A supporting genre can qualify a film, but cannot outweigh a central genre.
@@ -30,6 +33,7 @@ MOOD_GENRES = {
 HEAVY_GENRES = {"horror", "war", "thriller", "crime", "tragedy"}
 HIGH_INTENSITY_GENRES = {"action", "horror", "thriller"}
 FAMILY_GENRES = {"family", "childrens"}
+DRAMATIC_GENRES = {"drama", "romance"}
 QUIZ_METADATA = ROOT / "data/movie-quiz-metadata.json"
 ERA_YEARS = {
     "classic": (None, 1989),
@@ -46,6 +50,9 @@ class QuizRequest(BaseModel):
     max_runtime: Literal[95, 120, 150] | None
     era: Era
     discovery: Discovery
+    excluded_genres: list[ExcludedGenre] = Field(default_factory=list, max_length=12)
+    min_imdb_rating: Literal[7, 7.5, 8] | None = None
+    highest_rated: bool = False
     offset: int = Field(default=0, ge=0)
 
 
@@ -82,6 +89,22 @@ def mood_match(mood, genres):
     return score, matches
 
 
+def rated_mood_match(mood, imdb_genres, catalogue_genres):
+    genres = imdb_genres or catalogue_genres
+    strength, matches = mood_match(mood, genres)
+    if mood == "adventure":
+        if genres & DRAMATIC_GENRES and not genres & {"action", "adventure"}:
+            return 0, ()
+        if {"animation", "comedy"} <= genres and not catalogue_genres & set(MOOD_GENRES[mood]):
+            return 0, ()
+    elif mood == "light" and catalogue_genres & (HEAVY_GENRES | {"black-comedy", "erotic"}):
+        return 0, ()
+    elif mood == "romantic" and "comedy-drama" in catalogue_genres:
+        if not catalogue_genres & {"romantic-comedy", "romantic-drama"}:
+            return 0, ()
+    return strength, matches
+
+
 def quiz_catalogue(finder, graph, records):
     """Apply the bundled film supplement without mutating Movie Finder's catalogue."""
     films = dict(finder.films)
@@ -111,6 +134,9 @@ def quiz_catalogue(finder, graph, records):
                 updated["sitelinks"] = record["sitelinks"]
             if not film.get("image") and record.get("image"):
                 updated["image"] = record["image"]
+            if "animation" in record.get("genres", []) and "animation" not in genres[film_id]:
+                updated["genres"] = [*film["genres"], "animation"]
+                genres[film_id] = genres[film_id] | {"animation"}
             films[film_id] = updated
         else:
             films[film_id] = record
@@ -120,12 +146,23 @@ def quiz_catalogue(finder, graph, records):
 
 
 class MovieQuiz:
-    def __init__(self, finder, graph=None):
+    def __init__(self, finder, graph=None, data_dir=None):
         if graph is not None and graph.catalog_path.resolve() == ROOT / "data/wikidata.json" and QUIZ_METADATA.is_file():
             records = json.loads(QUIZ_METADATA.read_text(encoding="utf-8"))["films"]
             self.films, genres = quiz_catalogue(finder, graph, records)
         else:
             self.films, genres = finder.films, finder.movie_genres
+        self.genres = genres
+        self.ratings = load_ratings(data_dir, self.films) if data_dir is not None else {}
+        self.imdb_available = any(rating["votes"] >= MIN_RATING_VOTES for rating in self.ratings.values())
+        self.imdb_genres = {
+            film_id: tuple("science-fiction" if tag == "sci-fi" else tag for tag in rating["genres"])
+            for film_id, rating in self.ratings.items() if rating["genres"]
+        }
+        self.imdb_genre_sets = {
+            film_id: {parent for tag in tags for parent in (graph.ancestors(tag) if graph is not None else (tag,))}
+            for film_id, tags in self.imdb_genres.items()
+        }
         self.coverage = {film_id: fame(film) for film_id, film in self.films.items()}
         self.moods = {
             mood: {film_id: mood_match(mood, film_genres) for film_id, film_genres in genres.items()}
@@ -134,7 +171,17 @@ class MovieQuiz:
 
     def _matches(self, answers):
         first_year, last_year = ERA_YEARS[answers.era]
+        excluded = set(answers.excluded_genres)
+        use_imdb = answers.highest_rated or answers.min_imdb_rating is not None
         for film_id, film in self.films.items():
+            imdb_genres = self.imdb_genre_sets.get(film_id, ())
+            if not excluded.isdisjoint(self.genres[film_id]) or not excluded.isdisjoint(imdb_genres):
+                continue
+            if use_imdb:
+                rating = self.ratings.get(film_id)
+                if (not rating or rating["votes"] < MIN_RATING_VOTES
+                        or rating["score"] < (answers.min_imdb_rating or 0)):
+                    continue
             if answers.max_runtime is not None:
                 runtime = film.get("runtime_minutes")
                 if type(runtime) is not int or not 0 < runtime <= answers.max_runtime:
@@ -143,11 +190,16 @@ class MovieQuiz:
             if (first_year is not None and year < first_year) or (last_year is not None and year > last_year):
                 continue
             strength, genres = self.moods[answers.mood][film_id]
+            if use_imdb and answers.mood != "any":
+                strength, genres = rated_mood_match(answers.mood, imdb_genres, self.genres[film_id])
+                if strength < 2:
+                    continue
             if strength or answers.mood == "any":
                 yield film, strength, genres
 
-    def _rank(self, match, discovery):
+    def _rank(self, match, answers):
         film, strength, _ = match
+        discovery = answers.discovery
         coverage = self.coverage[film["id"]]
         curated = film.get("source") == "Hand-curated starter catalogue"
         # Known, moderately covered movies suit discovery better than the least documented entries.
@@ -157,11 +209,18 @@ class MovieQuiz:
             # A deliberately selected starter film has editorial evidence even without sitelinks.
             familiarity = coverage or (36 if curated else 0)
             discovery_rank = (0, -(familiarity if discovery == "popular" else min(familiarity, 36)))
-        return -strength, discovery_rank, -film["year"], film["title"].casefold(), film["id"]
+        tie_breakers = (-film["year"], film["title"].casefold(), film["id"])
+        if answers.highest_rated:
+            rating = self.ratings[film["id"]]
+            return -strength, -rating["score"], discovery_rank, -rating["votes"], *tie_breakers
+        return -strength, discovery_rank, *tie_breakers
 
     def _card(self, film, strength, matched_genres, answers):
         runtime = film.get("runtime_minutes")
-        genres = [label_genre(genre) for genre in film["genres"][:4]]
+        tags = film["genres"]
+        if answers.highest_rated or answers.min_imdb_rating is not None:
+            tags = self.imdb_genres.get(film["id"], tags)
+        genres = [label_genre(genre) for genre in tags[:4]]
         reasons = []
         if matched_genres:
             label = "Mood match" if strength > 1 else "Broader mood match"
@@ -182,6 +241,7 @@ class MovieQuiz:
             "id": film["id"], "title": film["title"], "year": film["year"],
             "runtime": runtime, "image": film.get("image"), "genres": genres,
             "directors": film["directors"][:3], "reasons": reasons,
+            "imdb": self.ratings.get(film["id"]),
         }
 
     def _adjustments(self, answers, total):
@@ -205,7 +265,7 @@ class MovieQuiz:
         return suggestions
 
     def recommend(self, answers):
-        matches = sorted(self._matches(answers), key=lambda match: self._rank(match, answers.discovery))
+        matches = sorted(self._matches(answers), key=lambda match: self._rank(match, answers))
         end = answers.offset + PICK_COUNT
         return {
             "films": [self._card(film, strength, genres, answers)

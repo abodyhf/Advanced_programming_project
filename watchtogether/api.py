@@ -122,7 +122,7 @@ def create_app(data_dir=None, catalog_path=None):
     recommender = Recommender(graph)
     connections = MovieConnections(graph)
     movie_finder = MovieFinder(graph)
-    movie_quiz = MovieQuiz(movie_finder, graph)
+    movie_quiz = MovieQuiz(movie_finder, graph, data_dir)
     # A catalogue switch can change film/person identifiers. Never reuse a stale
     # validated profile against a different set of entities.
     with db.transaction() as connection:
@@ -305,8 +305,14 @@ def create_app(data_dir=None, catalog_path=None):
             detail = "A filter isn't available in the active catalogue" if isinstance(error, KeyError) else str(error)
             raise HTTPException(422, detail) from error
 
+    @app.get("/api/movie-quiz/options")
+    def quiz_options():
+        return {"imdb_available": movie_quiz.imdb_available}
+
     @app.post("/api/movie-quiz")
     def quiz_picks(body: QuizRequest):
+        if (body.highest_rated or body.min_imdb_rating is not None) and not movie_quiz.imdb_available:
+            raise HTTPException(503, "IMDb ratings are unavailable in this installation.")
         return movie_quiz.recommend(body)
 
     @app.post("/api/groups", status_code=201)

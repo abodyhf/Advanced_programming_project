@@ -44,7 +44,9 @@ Open **Plan a movie night** from the home page top bar. Create a plan there and 
 
 Open **Help Me Pick** from the top bar. Choose a mood, runtime limit, era, and how familiar you want the picks to be. The quiz puts stronger mood matches first and uses Wikidata's count of Wikimedia links as a measure of how well-known each film is. With the bundled Wikidata catalogue, an offline supplement provides additional verified runtimes and recent films for the quiz. A runtime limit requires a known runtime at or below that limit.
 
-The quiz shows up to three films at a time and explains why each one fits. **Fresh picks** brings up the next set from the same search. If few films qualify, the quiz suggests individual changes that would open up more matches. Use **Save film** to keep a title in this browser's saved list.
+Use **Must avoid** to exclude any of the listed genres, including when a film also matches your mood. The quiz shows up to three films at a time and explains why each one fits. **Fresh picks** brings up the next set from the same search. If few films qualify, the quiz suggests individual changes that keep your genre exclusions. Use **Save film** to keep a title in this browser's saved list.
+
+For a private, personal preview, run `python -m watchtogether.quiz_ratings` and restart the server to enable **IMDb ratings**. The quiz can require at least 7.0, 7.5, or 8.0, or sort by IMDb rating within each level of mood fit. When available, IMDb genre tags determine the mood fit of rated results. Both controls require at least 1,000 IMDb votes. Use `--refresh` to download newer datasets and rebuild the cache. Keep the local cache out of shared deployments under [IMDb's non-commercial terms](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX).
 
 ### Friends on the same Wi-Fi
 

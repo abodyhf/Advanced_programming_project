@@ -1,8 +1,11 @@
+import gzip
+import json
 from types import SimpleNamespace
 
 import pytest
 
-from watchtogether.movie_quiz import MovieQuiz, QuizRequest, quiz_catalogue
+from watchtogether.movie_quiz import MovieQuiz, QuizRequest, quiz_catalogue, rated_mood_match
+from watchtogether.quiz_ratings import build_index
 
 
 def test_quiz_page_and_fresh_picks_keep_answers(client):
@@ -133,3 +136,114 @@ def test_quiz_supplement_fills_missing_runtimes_and_keeps_saved_ids():
     assert films["film:Q1"]["runtime_minutes"] == 98
     assert "runtime_minutes" not in imported
     assert genres["film:Q3"] == {"romantic-comedy", "romance"}
+
+
+def test_quiz_excludes_inherited_genres_from_every_page(client):
+    preferences = {"mood": "any", "max_runtime": None, "era": "any", "discovery": "any",
+                   "excluded_genres": ["animation", "horror"]}
+    result = client.post("/api/movie-quiz", json=preferences).json()
+    graph = client.app.state.graph
+    expected = {
+        film_id for film_id in graph.movies
+        if set(preferences["excluded_genres"]).isdisjoint(graph.film_genres(film_id))
+    }
+    seen = set()
+    while True:
+        seen.update(film["id"] for film in result["films"])
+        if result["next_offset"] is None:
+            break
+        result = client.post("/api/movie-quiz", json={**preferences, "offset": result["next_offset"]}).json()
+    # Movie Finder also supplements the starter catalogue with War Dogs.
+    assert seen - {"finder:war-dogs-2016"} == expected
+    assert client.post("/api/movie-quiz", json={**preferences, "excluded_genres": ["invalid"]}).status_code == 422
+
+
+def test_quiz_adjustment_preserves_must_avoid():
+    films = {
+        "horror": {"id": "horror", "title": "Scary", "year": 2021, "genres": ["horror"], "directors": []},
+        "family": {"id": "family", "title": "Family", "year": 2021, "genres": ["family"], "directors": []},
+    }
+    quiz = MovieQuiz(SimpleNamespace(films=films, movie_genres={key: {key} for key in films}))
+    answers = QuizRequest(mood="suspense", max_runtime=None, era="2020s", discovery="any",
+                          excluded_genres=["horror"])
+    result = quiz.recommend(answers)
+    assert result["films"] == []
+    assert result["suggestions"] == [{"field": "mood", "value": "any", "label": "Try any mood", "count": 1}]
+    assert [film["id"] for film in quiz.recommend(answers.model_copy(update={"mood": "any"}))["films"]] == ["family"]
+
+
+def test_imdb_matching_uses_ids_and_skips_ambiguous_titles(tmp_path):
+    basics = tmp_path / "basics.tsv.gz"
+    ratings = tmp_path / "ratings.tsv.gz"
+    with gzip.open(basics, "wt", encoding="utf-8") as file:
+        file.write("tconst\ttitleType\tprimaryTitle\toriginalTitle\tstartYear\tgenres\n"
+                   "tt1\tmovie\tSame Name\tSame Name\t2015\tDrama\n"
+                   "tt2\tmovie\tSame Name\tSame Name\t2015\tAction\n"
+                   "tt3\tmovie\tDifferent Name\tOriginal Name\t2015\tAdventure,Sci-Fi\n"
+                   "tt4\ttvSeries\tOriginal Name\tOriginal Name\t2015\tDrama\n")
+    with gzip.open(ratings, "wt", encoding="utf-8") as file:
+        file.write("tconst\taverageRating\tnumVotes\ntt2\t8.1\t7000\ntt3\t7.8\t3000\n")
+    films = {
+        "ambiguous": {"title": "Same Name", "year": 2015},
+        "exact_id": {"title": "Same Name", "year": 2015, "imdb_id": "tt2"},
+        "original": {"title": "Original Name", "year": 2015},
+    }
+    result = build_index(films, ratings, basics)
+    assert set(result) == {"exact_id", "original"}
+    assert result["exact_id"]["score"] == 8.1
+    assert result["original"]["id"] == "tt3"
+    assert result["original"]["genres"] == ["adventure", "sci-fi"]
+
+
+def test_highest_rated_keeps_quiz_filters_and_vote_minimum():
+    items = [
+        ("a", 7.5, 1200, "adventure", 105),
+        ("b", 8.2, 4500, "action", 108),
+        ("c", 9.1, 10, "adventure", 100),
+        ("d", 8.5, 4000, "horror", 100),
+        ("e", 8.6, 45000, "adventure", 145),
+    ]
+    films = {key: {"id": key, "title": key, "year": 2016, "directors": [], "genres": [genre],
+                   "runtime_minutes": runtime} for key, _, _, genre, runtime in items}
+    quiz = MovieQuiz(SimpleNamespace(films=films, movie_genres={key: {genre} for key, _, _, genre, _ in items}))
+    quiz.ratings = {key: {"id": "tt1", "score": score, "votes": votes} for key, score, votes, _, _ in items}
+    answers = QuizRequest(mood="any", max_runtime=120, era="2010s", discovery="any",
+                          excluded_genres=["horror"], highest_rated=True, min_imdb_rating=7.5)
+    assert [film["id"] for film in quiz.recommend(answers)["films"]] == ["b", "a"]
+    assert [film["id"] for film in quiz.recommend(answers.model_copy(update={"min_imdb_rating": 8}))["films"]] == ["b"]
+
+
+def test_imdb_ranking_uses_verified_genres_and_retains_mood_priority(tmp_path):
+    catalogues = {
+        "a": (8.2, ["action", "adventure", "sci-fi"]),
+        "b": (8.5, ["adventure", "fantasy"]),
+        "c": (9.0, ["drama", "fantasy"]),
+        "d": (9.1, ["drama"]),
+        "e": (9.2, ["adventure", "animation"]),
+        "f": (8.8, ["action"]),
+    }
+    films = {key: {"id": key, "title": key, "year": 2016, "directors": [], "genres": ["adventure"],
+                   "runtime_minutes": 100} for key in catalogues}
+    cache = tmp_path / "imdb" / "quiz-ratings.json"
+    cache.parent.mkdir()
+    cache.write_text(json.dumps({
+        key: {"id": "tt1", "score": score, "votes": 10000, "title_key": f"2016:{key}", "genres": genres}
+        for key, (score, genres) in catalogues.items()
+    }), encoding="utf-8")
+    quiz = MovieQuiz(SimpleNamespace(films=films, movie_genres={key: {"adventure"} for key in films}),
+                     data_dir=tmp_path)
+    answers = QuizRequest(mood="adventure", max_runtime=120, era="2010s", discovery="any",
+                          excluded_genres=["animation"], highest_rated=True, min_imdb_rating=8)
+    picks = quiz.recommend(answers)["films"]
+    assert [film["id"] for film in picks] == ["b", "a", "f"]
+    assert picks[1]["genres"] == ["Action", "Adventure", "Science fiction"]
+    assert "Mood match: Adventure, Action." in picks[1]["reasons"]
+
+
+@pytest.mark.parametrize(("mood", "imdb", "catalogue"), [
+    ("adventure", {"adventure", "animation", "comedy"}, {"animation", "comedy", "drama"}),
+    ("light", {"action", "adventure", "comedy"}, {"action", "black-comedy", "superhero"}),
+    ("romantic", {"comedy", "drama", "romance"}, {"comedy-drama", "drama", "romance"}),
+])
+def test_rated_moods_use_specific_catalogue_genres_to_check_tone(mood, imdb, catalogue):
+    assert rated_mood_match(mood, imdb, catalogue) == (0, ())

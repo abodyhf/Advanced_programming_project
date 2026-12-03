@@ -131,6 +131,7 @@
       "year": 2012,
       "genres": [
         "adventure",
+        "animation",
         "comedy",
         "comedy-drama",
         "crossover-fiction",
@@ -162,6 +163,7 @@
       "year": 2012,
       "genres": [
         "adventure",
+        "animation",
         "comedy",
         "family",
         "fantasy",
@@ -659,6 +661,7 @@
       "title": "Tangled",
       "year": 2010,
       "genres": [
+        "animation",
         "cinematic-fairy-tale",
         "comedy",
         "coming-of-age",
@@ -717,6 +720,7 @@
       "title": "From Up on Poppy Hill",
       "year": 2011,
       "genres": [
+        "animation",
         "coming-of-age",
         "drama",
         "romance"
@@ -974,6 +978,7 @@
       "year": 2011,
       "genres": [
         "adventure",
+        "animation",
         "comedy",
         "family",
         "fantasy",
@@ -1065,6 +1070,7 @@
       "title": "Frozen",
       "year": 2013,
       "genres": [
+        "animation",
         "cinematic-fairy-tale",
         "comedy",
         "comedy-drama",
@@ -2536,6 +2542,7 @@
       "title": "Gnomeo & Juliet",
       "year": 2011,
       "genres": [
+        "animation",
         "childrens",
         "fantasy",
         "musical",
@@ -2988,6 +2995,7 @@
       "title": "Frankenweenie",
       "year": 2012,
       "genres": [
+        "animation",
         "childrens",
         "comedy",
         "fantasy",
@@ -3609,6 +3617,7 @@
       "year": 2017,
       "genres": [
         "adventure",
+        "animation",
         "comedy",
         "detective",
         "drama",
@@ -3696,6 +3705,7 @@
       "genres": [
         "action",
         "adventure",
+        "animation",
         "childrens",
         "comedy"
       ],
@@ -3778,6 +3788,7 @@
       "title": "Minions",
       "year": 2015,
       "genres": [
+        "animation",
         "childrens",
         "comedy",
         "heist"
@@ -4366,6 +4377,7 @@
       "year": 2016,
       "genres": [
         "adventure",
+        "animation",
         "comedy",
         "family",
         "musical"
@@ -4565,6 +4577,7 @@
       "title": "Your Name",
       "year": 2016,
       "genres": [
+        "animation",
         "coming-of-age",
         "fantasy",
         "romance",
@@ -4740,6 +4753,7 @@
       "year": 2020,
       "genres": [
         "adventure",
+        "animation",
         "buddy",
         "childrens",
         "comedy",
@@ -4811,6 +4825,7 @@
       "year": 2019,
       "genres": [
         "adventure",
+        "animation",
         "drama",
         "family",
         "fantasy",
@@ -4845,6 +4860,7 @@
       "genres": [
         "action",
         "adventure",
+        "animation",
         "comedy",
         "superhero"
       ],
@@ -4860,6 +4876,7 @@
       "year": 2018,
       "genres": [
         "adventure",
+        "animation",
         "comedy",
         "family",
         "romantic-comedy"
@@ -5308,6 +5325,7 @@
       "year": 2019,
       "genres": [
         "action",
+        "animation",
         "comedy",
         "family",
         "spy"
@@ -5492,6 +5510,7 @@
       "year": 2023,
       "genres": [
         "adventure",
+        "animation",
         "drama",
         "fantasy"
       ],
@@ -5811,6 +5830,7 @@
       "title": "Weathering with You",
       "year": 2019,
       "genres": [
+        "animation",
         "fantasy",
         "supernatural"
       ],
@@ -5869,6 +5889,7 @@
       "title": "The SpongeBob Movie: Sponge on the Run",
       "year": 2020,
       "genres": [
+        "animation",
         "comedy",
         "live-action-animated"
       ],
@@ -6084,6 +6105,7 @@
       "year": 2020,
       "genres": [
         "adventure",
+        "animation",
         "comedy-drama",
         "fantasy",
         "ghost"
@@ -6159,6 +6181,7 @@
       "title": "Tom & Jerry",
       "year": 2021,
       "genres": [
+        "animation",
         "comedy",
         "family",
         "live-action-animated",
@@ -6176,6 +6199,7 @@
       "year": 2022,
       "genres": [
         "adventure",
+        "animation",
         "comedy",
         "family",
         "fantasy",
@@ -6720,6 +6744,7 @@
       "title": "Encanto",
       "year": 2021,
       "genres": [
+        "animation",
         "fantasy",
         "musical"
       ],
@@ -6738,6 +6763,7 @@
       "genres": [
         "adventure",
         "animated-film-with-lgbt-character-s",
+        "animation",
         "comedy",
         "family",
         "science-fiction",
@@ -7051,6 +7077,7 @@
       "genres": [
         "adventure",
         "animated-film-with-lgbt-character-s",
+        "animation",
         "fantasy",
         "science-fiction"
       ],
@@ -7533,6 +7560,7 @@
       "year": 2023,
       "genres": [
         "adventure",
+        "animation",
         "cinematic-fairy-tale",
         "family",
         "fantasy",
@@ -8098,6 +8126,7 @@
       "year": 2026,
       "genres": [
         "adventure",
+        "animation",
         "comedy"
       ],
       "directors": [
@@ -8184,6 +8213,7 @@
       "year": 2024,
       "genres": [
         "adventure",
+        "animation",
         "family",
         "fantasy"
       ],
@@ -8233,6 +8263,7 @@
       "title": "Minions & Monsters",
       "year": 2026,
       "genres": [
+        "animation",
         "comedy",
         "monster"
       ],
@@ -8266,6 +8297,7 @@
       "year": 2025,
       "genres": [
         "action",
+        "animation",
         "fantasy",
         "musical"
       ],

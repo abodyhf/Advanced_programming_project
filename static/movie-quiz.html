@@ -41,6 +41,44 @@
             <p id="question-hint" class="quiz-hint"></p>
             <div id="quiz-options" class="quiz-options"></div>
           </fieldset>
+          <details class="quiz-extra" id="quiz-avoid">
+            <summary>Must avoid <span id="quiz-avoid-count" class="quiz-hint">Optional</span></summary>
+            <fieldset id="quiz-exclusions">
+              <legend class="quiz-sr-only">Genres to exclude</legend>
+              <p class="quiz-hint">Select any genres you want to leave out, even in a mixed-genre film.</p>
+              <div class="quiz-exclusion-options">
+                <label><input type="checkbox" value="action"> Action</label>
+                <label><input type="checkbox" value="animation"> Animation</label>
+                <label><input type="checkbox" value="comedy"> Comedy</label>
+                <label><input type="checkbox" value="crime"> Crime</label>
+                <label><input type="checkbox" value="documentary"> Documentary</label>
+                <label><input type="checkbox" value="drama"> Drama</label>
+                <label><input type="checkbox" value="fantasy"> Fantasy</label>
+                <label><input type="checkbox" value="horror"> Horror</label>
+                <label><input type="checkbox" value="musical"> Musical</label>
+                <label><input type="checkbox" value="romance"> Romance</label>
+                <label><input type="checkbox" value="science-fiction"> Science fiction</label>
+                <label><input type="checkbox" value="thriller"> Thriller</label>
+              </div>
+            </fieldset>
+          </details>
+          <details class="quiz-extra" id="quiz-rating-filter" hidden>
+            <summary>IMDb ratings <span id="quiz-rating-summary" class="quiz-hint">Optional</span></summary>
+            <fieldset id="quiz-rating-controls">
+              <legend class="quiz-sr-only">IMDb rating preferences</legend>
+              <p class="quiz-hint">IMDb ranking puts your strongest mood matches first. Rating filters require at least 1,000 IMDb votes.</p>
+              <div class="quiz-rating-options">
+                <label for="quiz-min-rating">Minimum rating</label>
+                <select id="quiz-min-rating">
+                  <option value="">Any rating</option>
+                  <option value="7">7.0 and up</option>
+                  <option value="7.5">7.5 and up</option>
+                  <option value="8">8.0 and up</option>
+                </select>
+                <label class="quiz-rating-sort"><input type="checkbox" id="quiz-highest-rated"> Highest rated first</label>
+              </div>
+            </fieldset>
+          </details>
           <div class="quiz-actions">
             <button class="quiz-text-button" id="quiz-back" type="button" hidden><span aria-hidden="true">←</span> Back</button>
             <button class="button quiz-next" type="submit" disabled><span id="quiz-next-label">Continue</span><span aria-hidden="true">→</span></button>
@@ -53,6 +91,8 @@
             <div>
               <h2 id="results-title" tabindex="-1">Tonight’s shortlist</h2>
               <p id="results-count" class="quiz-hint"></p>
+              <p id="results-exclusions" class="quiz-hint" hidden></p>
+              <p id="results-rating" class="quiz-hint" hidden></p>
             </div>
             <div class="quiz-result-navigation">
               <button class="button secondary" id="quiz-previous" type="button" hidden><span aria-hidden="true">←</span> Previous picks</button>
@@ -61,6 +101,7 @@
           </div>
           <p id="quiz-coverage" class="quiz-coverage" hidden>Wikimedia coverage counts are unavailable for these matches. Mood fit still guides the shortlist.</p>
           <ul class="quiz-films" id="quiz-films"></ul>
+          <p id="quiz-imdb-credit" class="quiz-hint" hidden>Information courtesy of IMDb (<a href="https://www.imdb.com/">https://www.imdb.com</a>). Used with permission.</p>
           <div id="quiz-adjustments" hidden>
             <h3>Try one change</h3>
             <div id="quiz-suggestions" class="quiz-suggestions"></div>
@@ -100,6 +141,7 @@
       <div class="quiz-film-copy">
         <p class="quiz-film-meta"></p>
         <h3></h3>
+        <p class="quiz-film-rating" hidden><a target="_blank" rel="noopener"></a></p>
         <p class="quiz-film-genres"></p>
         <p class="quiz-film-directors"></p>
         <details>

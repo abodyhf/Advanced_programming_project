@@ -54,6 +54,12 @@
   const element = (id) => document.getElementById(id);
   const form = element("quiz-form");
   const fieldset = element("quiz-question");
+  const exclusions = element("quiz-exclusions");
+  const exclusionOptions = [...exclusions.querySelectorAll("input")];
+  const ratingFilter = element("quiz-rating-filter");
+  const ratingControls = element("quiz-rating-controls");
+  const minimumRating = element("quiz-min-rating");
+  const highestRated = element("quiz-highest-rated");
   const title = element("question-title");
   const options = element("quiz-options");
   const back = element("quiz-back");
@@ -142,6 +148,8 @@
     form.hidden = false;
     results.hidden = true;
     fieldset.disabled = false;
+    exclusions.disabled = false;
+    ratingControls.disabled = false;
     renderQuestion();
     title.focus();
   }
@@ -172,6 +180,14 @@
     text(".quiz-film-meta", [film.year, film.runtime ? `${film.runtime} min` : ""].filter(Boolean).join(" · "));
     text(".quiz-film-genres", film.genres.join(" · "));
     text(".quiz-film-directors", film.directors.length ? `Directed by ${film.directors.join(", ")}` : "");
+    if (film.imdb) {
+      const rating = card.querySelector(".quiz-film-rating");
+      const link = rating.querySelector("a");
+      rating.hidden = false;
+      link.href = `https://www.imdb.com/title/${film.imdb.id}/`;
+      link.textContent = `IMDb ${film.imdb.score.toFixed(1)}/10`;
+      link.title = `${film.imdb.votes.toLocaleString()} IMDb votes`;
+    }
     card.querySelector(".quiz-film-reasons").append(...film.reasons.map((reason) => create("li", reason)));
     const save = card.querySelector(".quiz-save-film");
     save.textContent = "Save film";
@@ -198,6 +214,17 @@
     element("results-count").textContent = data.total
       ? `Showing ${offset + 1}–${offset + data.films.length} of ${data.total.toLocaleString()} matching ${plural}.`
       : "Adjust an answer to widen your search.";
+    const excluded = new Set(answers.excluded_genres);
+    const excludedLabels = exclusionOptions.filter((option) => excluded.has(option.value))
+      .map((option) => option.labels[0].textContent.trim());
+    const resultsExclusions = element("results-exclusions");
+    resultsExclusions.hidden = excludedLabels.length === 0;
+    resultsExclusions.textContent = `Leaving out ${excludedLabels.join(", ")}`;
+    const ratingSummary = element("results-rating");
+    const ratingLabel = ratingDescription(answers.min_imdb_rating, answers.highest_rated);
+    ratingSummary.hidden = !ratingLabel;
+    ratingSummary.textContent = ratingLabel;
+    element("quiz-imdb-credit").hidden = !data.films.some((film) => film.imdb);
     reroll.hidden = nextOffset === null;
     previous.hidden = previousOffset === null;
     element("quiz-coverage").hidden = !data.total || data.has_coverage || answers.discovery === "any";
@@ -216,6 +243,8 @@
 
   function setBusy(busy) {
     fieldset.disabled = busy;
+    exclusions.disabled = busy;
+    ratingControls.disabled = busy;
     next.disabled = busy || !Object.hasOwn(answers, questions[step]?.key);
     reroll.disabled = busy;
     previous.disabled = busy;
@@ -304,8 +333,17 @@
     if (!Object.hasOwn(answers, questions[step].key)) return;
     if (step === questions.length - 1) {
       const unanswered = questions.findIndex(({ key }) => !Object.hasOwn(answers, key));
-      if (unanswered === -1) loadResults(answers);
-      else showQuestion(unanswered);
+      if (unanswered === -1) {
+        const excludedGenres = exclusionOptions.filter((option) => option.checked).map((option) => option.value);
+        loadResults({
+          ...answers,
+          excluded_genres: excludedGenres,
+          min_imdb_rating: Number(minimumRating.value) || null,
+          highest_rated: highestRated.checked,
+        });
+      } else {
+        showQuestion(unanswered);
+      }
     } else {
       showQuestion(step + 1);
     }
@@ -314,8 +352,31 @@
   reroll.addEventListener("click", () => loadResults(answers, nextOffset));
   previous.addEventListener("click", () => loadResults(answers, previousOffset));
   element("quiz-edit").addEventListener("click", () => showQuestion(0));
+  function updateExclusionCount() {
+    const count = exclusionOptions.filter((option) => option.checked).length;
+    element("quiz-avoid-count").textContent = count ? `${count} selected` : "Optional";
+  }
+
+  exclusions.addEventListener("change", updateExclusionCount);
+  function ratingDescription(minimum, highest) {
+    const floor = minimum ? `IMDb ${Number(minimum).toFixed(1)}+` : "";
+    return [floor, highest ? "Sorted by mood fit, then IMDb rating" : ""].filter(Boolean).join(" · ");
+  }
+
+  function updateRatingSummary() {
+    element("quiz-rating-summary").textContent = ratingDescription(minimumRating.value, highestRated.checked) || "Optional";
+  }
+
+  ratingControls.addEventListener("change", updateRatingSummary);
   element("quiz-reset").addEventListener("click", () => {
     answers = {};
+    for (const option of exclusionOptions) option.checked = false;
+    element("quiz-avoid").open = false;
+    updateExclusionCount();
+    minimumRating.value = "";
+    highestRated.checked = false;
+    ratingFilter.open = false;
+    updateRatingSummary();
     showQuestion(0);
   });
   element("quiz-open-saved").addEventListener("click", () => savedDialog.showModal());
@@ -328,4 +389,8 @@
 
   renderQuestion();
   renderSaved();
+  fetch("/api/movie-quiz/options")
+    .then((response) => response.ok ? response.json() : null)
+    .then((data) => { ratingFilter.hidden = !data?.imdb_available; })
+    .catch(() => {});
 })();
