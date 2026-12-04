@@ -71,6 +71,12 @@
     card.querySelector("h3").textContent = film.title;
     card.querySelector(".finder-film-director").textContent = film.directors.join(", ");
     card.querySelector(".finder-film-genres").textContent = film.genres.join(" · ");
+    if (film.artwork_credit) {
+      const credit = card.querySelector(".finder-artwork-credit");
+      credit.hidden = false;
+      credit.firstElementChild.href = film.artwork_credit.url;
+      credit.firstElementChild.textContent = film.artwork_credit.text;
+    }
     const clues = card.querySelector(".finder-film-clues");
     if (film.story_clues.length) {
       clues.textContent = film.story_clues[0] === "Film title"

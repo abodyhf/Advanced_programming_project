@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from .artwork import with_artwork
+
 from .film_credits import (
     CREDIT_CLAUSE, CREDIT_PATTERN, CREDIT_ROLES, PLOT_CREDIT_PATTERN, ROLE_FOR_PHRASE, CreditIndex,
 )
@@ -75,6 +77,8 @@ def finder_films(graph):
             "runtime_minutes": 114, "languages": ["English"], "genres": ["crime", "comedy", "drama"],
             "directors": ["Todd Phillips"], "cast": ["Jonah Hill", "Miles Teller", "Ana de Armas", "Bradley Cooper"],
         }
+    for film_id in (films.keys() - graph.movies.keys()) & graph.artwork.keys():
+        films[film_id] = with_artwork(films[film_id], graph.artwork)
     return films
 
 
@@ -295,6 +299,7 @@ class MovieFinder:
                 **{key: film[key] for key in ("id", "title", "year", "directors")},
                 "genres": [self.genres[tag] for tag in film["genres"][:3]],
                 "image": film.get("image"),
+                "artwork_credit": film.get("artwork_credit"),
                 "runtime": film.get("runtime_minutes"),
                 "reasons": labels,
                 "story_clues": story_matches[film_id][1] if story else [],

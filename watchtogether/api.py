@@ -266,6 +266,7 @@ def create_app(data_dir=None, catalog_path=None):
         (film["title"], film["year"]), len(shelf_order)))
     collection = [{
         "title": film["title"], "year": film["year"], "image": film.get("image"),
+        "artwork_credit": film.get("artwork_credit"),
         "genres": film["genres"][:4], "directors": film["directors"], "cast": film["cast"][:5],
     } for film in ordered_films[:12]]
 
@@ -359,12 +360,22 @@ def create_app(data_dir=None, catalog_path=None):
                 return result
             who = member(connection, group_id, authorization)
             votes = connection.execute("SELECT * FROM votes WHERE group_id=?", (group_id,)).fetchall()
+            recommendations = json.loads(group["recommendations"])
+            for film in recommendations:
+                current = graph.movies.get(film["id"], {})
+                if (current.get("image") and current["title"] == film["title"]
+                        and current["year"] == film["year"]):
+                    film["image"] = current["image"]
+                    if "artwork_credit" in current:
+                        film["artwork_credit"] = current["artwork_credit"]
+                    else:
+                        film.pop("artwork_credit", None)
             tally = {}
             for vote in votes:
                 tally[vote["film_id"]] = tally.get(vote["film_id"], 0) + 1
             result.update({"owner_id": group["owner_id"], "me": {"id": who["id"], "nickname": who["nickname"], "likes": json.loads(who["likes"]), "dislikes": json.loads(who["dislikes"]), "taste_items": [graph.entities[value] for value in json.loads(who["likes"]) + json.loads(who["dislikes"])], "ready": who["rdf_ttl"] is not None},
                            "members": [{"id": item["id"], "nickname": item["nickname"], "ready": item["rdf_ttl"] is not None, "voted": any(vote["member_id"] == item["id"] for vote in votes)} for item in members],
-                           "recommendations": json.loads(group["recommendations"]), "filters": json.loads(group["filters"]), "winner": group["winner"], "tally": tally,
+                           "recommendations": recommendations, "filters": json.loads(group["filters"]), "winner": group["winner"], "tally": tally,
                            "my_vote": next((vote["film_id"] for vote in votes if vote["member_id"] == who["id"]), None), "vote_count": len(votes)})
             return result
 

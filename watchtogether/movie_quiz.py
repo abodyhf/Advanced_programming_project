@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from .artwork import load_artwork, with_artwork
+
 from .graph import ROOT, label_genre
 from .movie_story import folded, title_key
 from .quiz_ratings import MIN_RATING_VOTES, load_ratings
@@ -152,6 +154,8 @@ class MovieQuiz:
             self.films, genres = quiz_catalogue(finder, graph, records)
         else:
             self.films, genres = finder.films, finder.movie_genres
+        artwork = graph.artwork if graph is not None else load_artwork()
+        self.films = {film_id: with_artwork(film, artwork) for film_id, film in self.films.items()}
         self.genres = genres
         self.ratings = load_ratings(data_dir, self.films) if data_dir is not None else {}
         self.imdb_available = any(rating["votes"] >= MIN_RATING_VOTES for rating in self.ratings.values())
@@ -242,6 +246,7 @@ class MovieQuiz:
             "runtime": runtime, "image": film.get("image"), "genres": genres,
             "directors": film["directors"][:3], "reasons": reasons,
             "imdb": self.ratings.get(film["id"]),
+            "artwork_credit": film.get("artwork_credit"),
         }
 
     def _adjustments(self, answers, total):

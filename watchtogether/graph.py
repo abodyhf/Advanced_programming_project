@@ -81,6 +81,8 @@ def label_genre(value):
 
 class GraphStore:
     def __init__(self, catalog_path=None):
+        from .artwork import load_artwork, with_artwork
+
         self.catalog_path = Path(catalog_path or ROOT / "data/catalog.json")
         catalog = json.loads(self.catalog_path.read_text(encoding="utf-8"))
         self.source = catalog["source"]
@@ -91,6 +93,9 @@ class GraphStore:
             self.movies[film_id] = {**metadata[film_id], **self.movies[film_id]}
         if len(self.movies) != len(catalog["films"]):
             raise ValueError("Catalogue contains duplicate film identifiers")
+        self.artwork = load_artwork()
+        for film_id in self.movies.keys() & self.artwork.keys():
+            self.movies[film_id] = with_artwork(self.movies[film_id], self.artwork)
         self.entities = {}
         graph = Graph().parse(ROOT / "data/ontology.ttl", format="turtle")
         graph.bind("wt", WT)
@@ -108,6 +113,8 @@ class GraphStore:
             if str(film.get("image", "")).startswith("https://"):
                 graph.add((node, SCHEMA.image, URIRef(film["image"])))
                 self.entities[film_id]["image"] = film["image"]
+                if "artwork_credit" in film:
+                    self.entities[film_id]["artwork_credit"] = film["artwork_credit"]
             for genre in film["genres"]:
                 genre_id = "genre:" + genre
                 graph.add((node, WT.hasGenre, iri(genre_id)))

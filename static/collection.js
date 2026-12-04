@@ -66,6 +66,11 @@
     }
     copy.append(element('p', 'collection-year', String(film.year)), heading,
       element('p', 'collection-genres', genreNames(film.genres)), credits);
+    if (film.artwork_credit) {
+      const credit = element('a', 'collection-year', film.artwork_credit.text);
+      credit.href = film.artwork_credit.url;
+      copy.append(credit);
+    }
     detail.replaceChildren(poster(film), copy);
     dialog.showModal();
   }

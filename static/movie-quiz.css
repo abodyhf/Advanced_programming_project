@@ -137,7 +137,14 @@
 .quiz-rating-sort { display: inline-flex; align-items: center; gap: 7px; padding: 6px; }
 .quiz-rating-sort input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 #quiz-imdb-credit { font-size: 12px; }
-.quiz-film-rating a, #quiz-imdb-credit a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.quiz-artwork-credit { display: flex; gap: 10px; align-items: center; margin-top: 14px; color: var(--muted); font-size: 12px; }
+.quiz-artwork-credit img { display: block; }
+.quiz-artwork-credit p { margin: 0; }
+.quiz-film-rating a, .quiz-film-artwork-credit a, #quiz-imdb-credit a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .quiz-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 20px; }
 .quiz-option {
   position: relative;

@@ -26,7 +26,7 @@ function icon(name) {
   return svg;
 }
 
-function filmCard(film) {
+function filmCard(film, showCredit = false) {
   const card = element("span", "film-card");
   const poster = element("span", "film-poster");
   poster.append(icon("film"));
@@ -42,6 +42,11 @@ function filmCard(film) {
   const [year, directors] = film.detail.split(" · ");
   copy.append(element("strong", "film-title", film.label), element("span", "film-detail", year));
   if (directors) copy.append(element("span", "film-detail film-director", `Directed by ${directors}`));
+  if (showCredit && film.artwork_credit) {
+    const credit = element("a", "film-detail", film.artwork_credit.text);
+    credit.href = film.artwork_credit.url;
+    copy.append(credit);
+  }
   card.append(poster, copy);
   return card;
 }
@@ -137,7 +142,7 @@ function renderPath(path) {
     : `Shortest path · ${count} ${count === 1 ? "connection" : "connections"}`;
   for (const [index, film] of path.films.entries()) {
     const row = element("li", "path-film");
-    row.append(filmCard(film));
+    row.append(filmCard(film, true));
     pathList.append(row);
     const link = path.links[index];
     if (link) {

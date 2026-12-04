@@ -247,3 +247,27 @@ def test_imdb_ranking_uses_verified_genres_and_retains_mood_priority(tmp_path):
 ])
 def test_rated_moods_use_specific_catalogue_genres_to_check_tone(mood, imdb, catalogue):
     assert rated_mood_match(mood, imdb, catalogue) == (0, ())
+
+
+def test_quiz_posters_fill_missing_art_without_replacing_catalogue_posters(tmp_path, monkeypatch):
+    artwork = tmp_path / "artwork.json"
+    supplemental = "https://image.tmdb.org/t/p/w342/supplemental.jpg"
+    existing = "https://image.tmdb.org/t/p/w342/existing.jpg"
+    credit = {"text": "Poster by Test Artist (CC BY 3.0)", "url": "https://commons.wikimedia.org/wiki/File:Test.png"}
+    artwork.write_text(json.dumps({"films": {
+        "missing": {"title_key": "2018:missing", "image": supplemental, "credit": credit["text"], "source": credit["url"]},
+        "existing": {"title_key": "2018:existing", "image": supplemental},
+        "remake": {"title_key": "1992:remake", "image": supplemental},
+    }}), encoding="utf-8")
+    monkeypatch.setattr("watchtogether.artwork.ARTWORK_PATH", artwork)
+    films = {title: {"id": title, "title": title, "year": 2018, "directors": [], "genres": ["drama"]}
+             for title in ("missing", "existing", "remake")}
+    films["existing"]["image"] = existing
+    quiz = MovieQuiz(SimpleNamespace(films=films, movie_genres={key: {"drama"} for key in films}))
+    answer = QuizRequest(mood="any", max_runtime=None, era="any", discovery="any")
+    assert {film["id"]: film["image"] for film in quiz.recommend(answer)["films"]} == {
+        "missing": supplemental, "existing": existing, "remake": None,
+    }
+    assert {film["id"]: film["artwork_credit"] for film in quiz.recommend(answer)["films"]} == {
+        "missing": credit, "existing": None, "remake": None,
+    }

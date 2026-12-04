@@ -488,6 +488,8 @@ async function submit(action, method = 'POST', body) {
 
 const poster = movie => /^https:\/\//.test(movie.image || '')
   ? `<img src="${esc(movie.image)}" alt="" referrerpolicy="no-referrer">` : '';
+const artworkCredit = movie => movie.artwork_credit
+  ? `<p><a href="${esc(movie.artwork_credit.url)}">${esc(movie.artwork_credit.text)}</a></p>` : '';
 const movieGenres = movie => movie.genres.slice(0, 2).map(value => value.replaceAll('-', ' ')).join(' · ');
 const filmTally = movie => room.tally[movie.id] || 0;
 
@@ -515,6 +517,7 @@ function drawBallot(animate) {
       <div class="film-poster" data-art="rose"><span aria-hidden="true">${esc(movie.title)}</span>${poster(movie)}</div>
       <h2>${esc(movie.title)}</h2>
       <p>${esc(movie.year)} · ${esc(movieGenres(movie))}</p>
+      ${artworkCredit(movie)}
       ${movie.runtime_minutes || movie.languages?.length ? `<p>${esc([movie.runtime_minutes && `${movie.runtime_minutes} min`, movie.languages?.join(', ')].filter(Boolean).join(' · '))}</p>` : ''}
       <details class="match-details" data-film="${esc(movie.id)}" ${open.has(movie.id) ? 'open' : ''}>
         <summary>${compromise ? `Matches ${movie.matches.filter(match => match.because.length).length} of ${movie.matches.length} guests` : `${Math.round(movie.score)}% taste match`}</summary>
@@ -541,6 +544,7 @@ function drawWinner(animate) {
   feature.innerHTML = `<div class="final-image">${poster(winner)}</div><div class="final-caption">
     <p class="final-kicker">Tonight’s pick</p><h2>${esc(winner.title)}</h2>
     <p>${esc(winner.year)} · ${esc(movieGenres(winner))} · ${count} ${count === 1 ? 'vote' : 'votes'}</p>
+    ${artworkCredit(winner)}
     <details class="final-tally"><summary>See the final vote</summary>
       <ul>${room.recommendations.map(movie => `<li>${esc(movie.title)} <strong>${filmTally(movie)}</strong></li>`).join('')}</ul>
     </details>

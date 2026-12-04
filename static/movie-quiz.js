@@ -180,6 +180,13 @@
     text(".quiz-film-meta", [film.year, film.runtime ? `${film.runtime} min` : ""].filter(Boolean).join(" · "));
     text(".quiz-film-genres", film.genres.join(" · "));
     text(".quiz-film-directors", film.directors.length ? `Directed by ${film.directors.join(", ")}` : "");
+    if (film.artwork_credit) {
+      const credit = card.querySelector(".quiz-film-artwork-credit");
+      const link = credit.querySelector("a");
+      credit.hidden = false;
+      link.href = film.artwork_credit.url;
+      link.textContent = film.artwork_credit.text;
+    }
     if (film.imdb) {
       const rating = card.querySelector(".quiz-film-rating");
       const link = rating.querySelector("a");
@@ -225,6 +232,7 @@
     ratingSummary.hidden = !ratingLabel;
     ratingSummary.textContent = ratingLabel;
     element("quiz-imdb-credit").hidden = !data.films.some((film) => film.imdb);
+    element("quiz-tmdb-credit").hidden = !data.films.some((film) => film.image?.startsWith("https://image.tmdb.org/"));
     reroll.hidden = nextOffset === null;
     previous.hidden = previousOffset === null;
     element("quiz-coverage").hidden = !data.total || data.has_coverage || answers.discovery === "any";

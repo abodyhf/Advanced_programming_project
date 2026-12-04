@@ -46,6 +46,8 @@ Open **Help Me Pick** from the top bar. Choose a mood, runtime limit, era, and h
 
 Use **Must avoid** to exclude any of the listed genres, including when a film also matches your mood. The quiz shows up to three films at a time and explains why each one fits. **Fresh picks** brings up the next set from the same search. If few films qualify, the quiz suggests individual changes that keep your genre exclusions. Use **Save film** to keep a title in this browser's saved list.
 
+The app shares verified poster matches across its movie pages. Supplemental poster paths come from [asaniczka's export of The Movie Database](https://www.kaggle.com/datasets/asaniczka/tmdb-movies-dataset-2023-930k-movies), supplemented by exact film IDs from Wikidata and poster URLs from public film pages. Film details credit licensed Wikimedia Commons artwork and use a fallback when a poster is unavailable.
+
 For a private, personal preview, run `python -m watchtogether.quiz_ratings` and restart the server to enable **IMDb ratings**. The quiz can require at least 7.0, 7.5, or 8.0, or sort by IMDb rating within each level of mood fit. When available, IMDb genre tags determine the mood fit of rated results. Both controls require at least 1,000 IMDb votes. Use `--refresh` to download newer datasets and rebuild the cache. Keep the local cache out of shared deployments under [IMDb's non-commercial terms](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX).
 
 ### Friends on the same Wi-Fi
@@ -216,6 +218,16 @@ python -m pytest tests -q
 ```
 
 Tests create isolated temporary databases and do not call the live Wikidata service. `tests/test_big_catalogue.py` repeats the recommendation checks on `data/wikidata.json` (about 30 s to load) and is skipped when that file is absent.
+
+To exercise the pages in desktop and phone-sized Chromium, install the Python requirements above and run the browser suite from the project directory with Node.js available.
+
+```bash
+npm ci
+npx playwright install chromium
+npm run test:browser
+```
+
+Playwright starts an isolated copy of WatchTogether on port 8769 using the starter catalogue. It checks the home and collection, sample room voting, planner, Movie Connections, Movie Finder, and Help Me Pick. For pages with movie photos, it verifies poster loading and the fallback when an image fails. The Python suite checks page routes, local scripts and styles, and API documentation. Set `WATCHTOGETHER_TEST_BROWSER=chrome` in your environment to use an installed Chrome instead of downloading Playwright Chromium.
 
 ## Examples and measurements
 
